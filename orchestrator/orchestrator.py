@@ -7,132 +7,147 @@ class Orchestrator:
     def __init__(self):
         self.bus = MessageBus()
 
-    # --------------------------------------------------
-    # PHASE 5 : START EXECUTION
-    # --------------------------------------------------
+    # =======================================================================
+    # PHASE 5 — LANCER UNE EXÉCUTION
+    # =======================================================================
     def start_execution(self, execution: Execution):
 
         workflow = execution.workflow
         graph = workflow.graph
 
-        # Mark execution running
+        # Marquer l'exécution comme RUNNING
         execution.status = "RUNNING"
         execution.save()
 
-        # Find start nodes (nodes that are NOT a target in any edge)
+        # Trouver les start nodes (nodes qui NE SONT PAS un target)
         nodes_with_parents = set(edge["target"] for edge in graph["edges"])
         start_nodes = [node for node in graph["nodes"] if node["id"] not in nodes_with_parents]
 
-        # Send each start node as a task
+        print(f"[Orchestrator] Start nodes found: {start_nodes}")
+
+        # Dispatch les premières tasks
         for node in start_nodes:
             self.create_and_dispatch_task(node["id"], execution)
 
         return {"message": "execution started", "execution_id": execution.id}
 
-    # --------------------------------------------------
-    # Create Task in DB and send it to Redis
-    # --------------------------------------------------
+    # =======================================================================
+    # CRÉER UNE TASK ET L'ENVOYER AU WORKER
+    # =======================================================================
     def create_and_dispatch_task(self, node_id, execution):
 
         workflow = execution.workflow
         graph = workflow.graph
 
-        # Find node definition
+        # Trouver la définition du node
         node = next(n for n in graph["nodes"] if n["id"] == node_id)
 
-        # Create task id
+        # Générer un ID pour la task
         task_uuid = str(uuid.uuid4())
 
-        # Create DB Task
+        # Créer une entrée Task dans la DB
         task_obj = Task.objects.create(
             execution=execution,
             node_id=node_id,
             task_id=task_uuid,
             status="PENDING",
-            inputs=execution.context  # send entire context to agent
+            inputs=execution.context  # tout le contexte accumulé
         )
 
-        # Send task to Redis
-        self.bus.push_task({
+        # Envoi au worker via Redis
+        payload = {
             "task_id": task_uuid,
             "workflow_id": workflow.id,
             "execution_id": execution.id,
             "node_id": node_id,
             "inputs": execution.context
-        })
+        }
+
+        self.bus.push_task(payload)
 
         print(f"[Orchestrator] Task dispatched → Node {node_id}")
 
-    # --------------------------------------------------
-    # PHASE 6 : LISTEN FOR RESULTS (Worker Output)
-    # --------------------------------------------------
+    # =======================================================================
+    # PHASE 6 — ÉCOUTER LES RÉSULTATS DES WORKERS
+    # =======================================================================
     def listen_for_results(self, execution: Execution):
 
-        print("[Orchestrator] Listening for results...")
+        print("[Orchestrator] Listener started. Waiting for results...")
 
         while True:
-            result = self.bus.pop_result()    # BLOCKING WAIT
+            result = self.bus.pop_result()  # BLOQUANT
             if not result:
                 continue
 
+            print(f"[Orchestrator] Result received: {result}")
             self.handle_result(result, execution)
 
-    # --------------------------------------------------
-    # Process worker result
-    # --------------------------------------------------
+    # =======================================================================
+    # TRAITER LE RÉSULTAT D’UN WORKER
+    # =======================================================================
     def handle_result(self, result, execution: Execution):
 
-        print(f"[Orchestrator] Result received from node {result['node_id']}")
+        node_id = result["node_id"]
+        print(f"[Orchestrator] Handling result for node {node_id}")
 
-        # 1. Update task
+        # 1. Mettre à jour la task en DB
         task = Task.objects.get(task_id=result["task_id"])
         task.status = "COMPLETED"
         task.output = result.get("output", {})
         task.save()
 
-        # 2. Update execution context
-        execution.context[result["node_id"]] = result.get("output", {})
+        # 2. Mettre à jour le contexte global
+        execution.context[node_id] = result.get("output", {})
         execution.save()
 
-        # 3. Find next nodes dependent on this node
+        # 3. Trouver les prochains nodes
         workflow = execution.workflow
         graph = workflow.graph
 
         next_nodes = [
             edge["target"]
             for edge in graph["edges"]
-            if edge["source"] == result["node_id"]
+            if edge["source"] == node_id
         ]
 
-        # 4. If no next nodes, maybe workflow completes
+        print(f"[Orchestrator] Next nodes: {next_nodes}")
+
+        # 4. Si pas de prochain node → peut-être fin du workflow
         if not next_nodes:
             if self.is_workflow_completed(execution):
                 execution.status = "COMPLETED"
                 execution.save()
-                print("[Orchestrator] Workflow COMPLETED!")
+                print("[Orchestrator] WORKFLOW COMPLETED! 🎉")
             return
 
-        # 5. Dispatch next tasks
-        for node_id in next_nodes:
-            if self.can_run_node(node_id, execution):
-                self.create_and_dispatch_task(node_id, execution)
+        # 5. Dispatch des prochains nodes si prêts
+        for nxt in next_nodes:
+            if self.can_run_node(nxt, execution):
+                self.create_and_dispatch_task(nxt, execution)
 
-    # --------------------------------------------------
-    # Utility functions
-    # --------------------------------------------------
+    # =======================================================================
+    # HELPERS
+    # =======================================================================
+
+    # Vérifie si un node peut être exécuté (tous ses parents complétés)
     def can_run_node(self, node_id, execution):
         graph = execution.workflow.graph
 
         parents = [
-            edge["source"] for edge in graph["edges"] if edge["target"] == node_id
+            edge["source"]
+            for edge in graph["edges"]
+            if edge["target"] == node_id
         ]
 
-        # All parent tasks must be completed
         completed_nodes = set(execution.context.keys())
-        return all(p in completed_nodes for p in parents)
 
+        return all(parent in completed_nodes for parent in parents)
+
+    # Vérifie si tous les nodes du workflow sont complétés
     def is_workflow_completed(self, execution):
         graph = execution.workflow.graph
-        all_node_ids = {n["id"] for n in graph["nodes"]}
+
+        all_nodes = {n["id"] for n in graph["nodes"]}
         completed_nodes = set(execution.context.keys())
-        return all_node_ids == completed_nodes
+
+        return all_nodes == completed_nodes

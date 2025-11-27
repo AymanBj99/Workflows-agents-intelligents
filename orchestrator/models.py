@@ -88,5 +88,8 @@ class Task(models.Model):
     started_at = models.DateTimeField(blank=True, null=True)
     ended_at = models.DateTimeField(blank=True, null=True)
 
+    task_id = models.CharField(max_length=255)
+    inputs = models.JSONField(default=dict)
+    
     def __str__(self):
         return f"Task {self.node_id} for Execution {self.execution.id}"

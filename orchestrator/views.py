@@ -1,6 +1,8 @@
 from rest_framework import generics, status
 from rest_framework.response import Response
 from django.utils import timezone
+from orchestrator.orchestrator import Orchestrator
+from rest_framework.views import APIView
 
 from .models import Workflow, Execution, Task, Agent
 from .serializers import WorkflowSerializer, ExecutionSerializer, TaskSerializer
@@ -24,7 +26,11 @@ class WorkflowDetailView(generics.RetrieveUpdateDestroyAPIView):
 # Launch Execution
 # ----------------------------------------------
 
-class StartExecutionView(generics.GenericAPIView):
+
+
+
+
+class StartExecutionView(APIView):
     def post(self, request, workflow_id):
         try:
             workflow = Workflow.objects.get(id=workflow_id)
@@ -36,6 +42,10 @@ class StartExecutionView(generics.GenericAPIView):
             status="PENDING",
             context={}
         )
+
+        # APPEL DE L’ORCHESTRATEUR
+        orch = Orchestrator()
+        orch.start_execution(execution)
 
         return Response({
             "message": "Execution started",
@@ -62,3 +72,7 @@ class TaskListView(generics.ListAPIView):
     def get_queryset(self):
         execution_id = self.kwargs["execution_id"]
         return Task.objects.filter(execution_id=execution_id)
+
+
+
+        

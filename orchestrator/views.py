@@ -1,3 +1,4 @@
+from sre_parse import State
 from rest_framework import generics, status
 from rest_framework.response import Response
 from django.utils import timezone
@@ -39,7 +40,7 @@ class StartExecutionView(APIView):
 
         execution = Execution.objects.create(
             workflow=workflow,
-            status="PENDING",
+            state="PENDING",
             context={}
         )
 

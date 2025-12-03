@@ -6,20 +6,54 @@ import uuid
 # =====================================================================
 # 1. AGENT
 # =====================================================================
+# ============================================
+# 1. AGENT (compatible avec système des agents)
+# ============================================
+
 class Agent(models.Model):
+    """
+    Représente un agent réel provenant du répertoire:
+    backend/agents/
+
+    agent_key doit correspondre EXACTEMENT à :
+        @register_agent("data_parser")
+        @register_agent("text_formatter")
+        ...
+
+    config contient les paramètres attendus par l’agent :
+        extract_fields, remove_nulls, prompt, url, headers, etc.
+    """
+
+    # Type général de l’agent (catégorisation)
     AGENT_TYPES = [
         ("LLM", "LLM Agent"),
         ("API", "API Agent"),
         ("PYTHON", "Python Script Agent"),
         ("LOGIC", "Logic / Condition Agent"),
+        ("CUSTOM", "Custom Agent"),
     ]
 
     name = models.CharField(max_length=150)
+
+    # type général (LLM / API / Python script…)
     type = models.CharField(max_length=20, choices=AGENT_TYPES)
+
+    # identifiant unique qui doit matcher le registre
+    # ex : "data_parser", "text_formatter", "api_fetcher"
+    agent_key = models.CharField(max_length=100, unique=True)
+
+    # configuration JSON dynamique propre à chaque agent
+    # exemples :
+    # {"extract_fields": ["email","city"], "remove_nulls": true}
+    # {"prompt": "explain this text"}
+    # {"url": "...", "headers": {...}}
+    config = models.JSONField(default=dict, blank=True)
+
     description = models.TextField(blank=True, null=True)
 
     def __str__(self):
-        return f"{self.name} ({self.type})"
+        return f"{self.name} [{self.agent_key}]"
+
 
 
 # =====================================================================

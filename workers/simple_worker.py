@@ -1,5 +1,5 @@
 # simple_worker.py
-# Worker Phase 8 — Version robuste avec gestion des états + task_uuid
+# Worker Phase 9 — appel dynamique aux agents via registry
 
 import os
 import sys
@@ -19,16 +19,18 @@ from orchestrator.message_bus import MessageBus
 from orchestrator.models import Task
 from django.utils import timezone
 
+# 🔥 IMPORT DU REGISTRY D’AGENTS
+from backend.agents.registry import AGENT_REGISTRY
+
 bus = MessageBus()
 
-print("⚡ Worker Phase 8 started... Waiting for tasks.")
+print("⚡ Worker Phase 9 started... Waiting for tasks.")
 
 
-# ===================================================================
+# ===========================================================
 # Marquer la tâche comme RUNNING dans la DB
-# ===================================================================
+# ===========================================================
 def mark_task_running(task_uuid):
-    """Met à jour l’état d’une task dans la DB → RUNNING"""
     try:
         task = Task.objects.get(task_uuid=task_uuid)
         task.state = Task.RUNNING
@@ -39,13 +41,34 @@ def mark_task_running(task_uuid):
         print(f"❌ Error marking task {task_uuid} as RUNNING:", e)
 
 
-# ===================================================================
+# ===========================================================
+# Fonction pour exécuter un agent via le REGISTRY
+# ===========================================================
+def run_agent(agent_key, inputs):
+
+    if agent_key not in AGENT_REGISTRY:
+        raise ValueError(f"Unknown agent: {agent_key}")
+
+    AgentClass = AGENT_REGISTRY[agent_key]
+
+    # Instance de l’agent
+    agent = AgentClass(config={})
+
+    # Validation interne de l’agent
+    agent.validate()
+
+    # Exécution
+    output = agent.run(inputs)
+
+    return output
+
+
+# ===========================================================
 # LOOP PRINCIPAL
-# ===================================================================
+# ===========================================================
 while True:
-    # -------------------------------------------------------------------
-    # 1) Récupérer une tâche depuis le bus (BLOCKING)
-    # -------------------------------------------------------------------
+
+    # 1) Récupération d’une tâche depuis Redis
     task = bus.pop_task()
     if not task:
         continue
@@ -56,33 +79,19 @@ while True:
     node_id = task["node_id"]
     inputs = task.get("inputs", {})
     execution_id = task.get("execution_id")
+    agent_key = task.get("agent_key")   # 🔥 IMPORTANT
 
-    # -------------------------------------------------------------------
-    # 2) Marquer la tâche comme RUNNING dans la DB
-    # -------------------------------------------------------------------
+    # 2) Marquer la task comme RUNNING
     mark_task_running(task_uuid)
 
-    # -------------------------------------------------------------------
-    # 3) Exécution de la tâche
-    # -------------------------------------------------------------------
+    # 3) Exécuter l’agent dynamique
     try:
-        time.sleep(1)  # simulate work
+        time.sleep(0.5)  # simulate latency
 
-        if node_id == "A":
-            output = {"msg": "Hello from A"}
+        # 🔥 APPEL DE L’AGENT RÉEL
+        output = run_agent(agent_key, inputs)
 
-        elif node_id == "B":
-            output = {"msg": f"B processed: {inputs.get('A', {}).get('msg', '')}"}
-
-        elif node_id == "C":
-            output = {"msg": f"C received: {inputs.get('B', {}).get('msg', '')}"}
-
-        else:
-            output = {"msg": f"Output for node {node_id}"}
-
-        # -------------------------------------------------------------------
-        # 4) Construire le résultat en cas de succès
-        # -------------------------------------------------------------------
+        # 4) Résultat en succès
         result = {
             "task_uuid": task_uuid,
             "execution_id": execution_id,
@@ -95,9 +104,8 @@ while True:
         print(f"🟩 Result sent: {result}")
 
     except Exception as e:
-        # -------------------------------------------------------------------
-        # 5) Construire le résultat en cas d’erreur
-        # -------------------------------------------------------------------
+
+        # 5) Résultat en échec
         error_result = {
             "task_uuid": task_uuid,
             "execution_id": execution_id,

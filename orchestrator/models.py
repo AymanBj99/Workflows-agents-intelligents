@@ -103,43 +103,52 @@ class Execution(models.Model):
 # 4. TASK (exécution d'un node)
 # =====================================================================
 class Task(models.Model):
+    # États possibles d'une task
     PENDING = "PENDING"
     RUNNING = "RUNNING"
     COMPLETED = "COMPLETED"
     FAILED = "FAILED"
-    RETRYING = "RETRYING"
-    CANCELLED = "CANCELLED"
 
-    STATE_CHOICES = [
+    TASK_STATES = [
         (PENDING, "Pending"),
         (RUNNING, "Running"),
         (COMPLETED, "Completed"),
         (FAILED, "Failed"),
-        (RETRYING, "Retrying"),
-        (CANCELLED, "Cancelled"),
     ]
 
-    # 🔥 Identifiant externe unique pour communication Redis/worker
-    task_uuid = models.CharField(max_length=255, default=uuid.uuid4)
+    # Identifiant externe (UUID envoyé au worker)
+    task_uuid = models.CharField(max_length=100, unique=True)
 
-    # 🔽 Infos internes
-    execution = models.ForeignKey(Execution, on_delete=models.CASCADE, related_name="tasks")
-    node_id = models.CharField(max_length=100)
-    agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, blank=True)
+    # Exécution à laquelle appartient cette task
+    execution = models.ForeignKey(
+        "Execution",
+        on_delete=models.CASCADE,
+        related_name="tasks"
+    )
 
-    state = models.CharField(max_length=20, choices=STATE_CHOICES, default=PENDING)
+    # Node ID dans le workflow (ex : "A", "B", "C")
+    node_id = models.CharField(max_length=50)
 
-    input = models.JSONField(default=dict, blank=True)
-    output = models.JSONField(blank=True, null=True)
-    error = models.JSONField(blank=True, null=True)
+    # 🔥 Agent à exécuter (data_parser, formatter, llm, api_caller, etc.)
+    agent_key = models.CharField(max_length=100, null=True, blank=True)
+    config = models.JSONField(default=dict, blank=True, null=True)
 
-    retries = models.IntegerField(default=0)
-    max_retries = models.IntegerField(default=3)
+    # État de la task
+    state = models.CharField(max_length=20, choices=TASK_STATES, default=PENDING)
 
+    # Inputs récupérés via StateManager
+    input = models.JSONField(default=dict)
+
+    # Output retourné par le worker
+    output = models.JSONField(default=dict, blank=True, null=True)
+
+    # En cas d’erreur
+    error = models.JSONField(default=dict, blank=True, null=True)
+
+    # Dates
     created_at = models.DateTimeField(auto_now_add=True)
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return f"Task {self.node_id} (Execution {self.execution.id})"
-
+        return f"Task {self.node_id} [{self.task_uuid}] ({self.state})"

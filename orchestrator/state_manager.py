@@ -48,13 +48,12 @@ class StateManager:
     # DEPENDENCIES
     # ============================================================
     def get_dependencies(self, node_id, workflow):
-        deps = [
-            edge["source"]
-            for edge in workflow.graph["edges"]
-            if edge["target"] == node_id
-        ]
+        parents = [edge["source"] for edge in workflow.graph["edges"] if edge["target"] == node_id]
+
+        if not parents:
+            return self.execution.context
 
         result = {}
-        for d in deps:
-            result[d] = self.get(d)
+        for p in parents:
+            result[p] = self.get(p)
         return result

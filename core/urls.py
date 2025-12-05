@@ -16,13 +16,15 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from orchestrator.views import WorkflowListCreateView, StartExecutionView
+from orchestrator.views import WorkflowListCreateView, StartExecutionView, PredictView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('orchestrator.urls')),
     path('workflows/', WorkflowListCreateView.as_view()),
     path('workflows/<int:workflow_id>/start/', StartExecutionView.as_view(), name='workflow-start'),
+    path("api/predict/", PredictView.as_view(), name="predict"),
+
 
 
 ]

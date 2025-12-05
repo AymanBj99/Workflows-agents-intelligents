@@ -103,5 +103,33 @@ class TaskListView(generics.ListAPIView):
         return Task.objects.filter(execution_id=execution_id)
 
 
+class PredictView(APIView):
+
+    def post(self, request):
+        input_data = request.data.get("input_data")
+        if not input_data:
+            return Response({"error": "input_data is required"}, status=400)
+
+        try:
+            workflow = Workflow.objects.get(name="predict_test_workflow")
+        except Workflow.DoesNotExist:
+            return Response({"error": "Prediction workflow not found"}, status=404)
+
+        execution = Execution.objects.create(
+            workflow=workflow,
+            state="PENDING",
+            context={"__input__": input_data}
+        )
+
+        orch = Orchestrator()
+        orch.start_execution(execution)
+
+        return Response({
+            "message": "Execution started",
+            "execution_id": execution.id
+        }, status=201)
+
+
+
 
         

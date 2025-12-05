@@ -42,6 +42,7 @@ class Orchestrator:
 
         task_uuid = str(uuid.uuid4())
         workflow = execution.workflow
+        graph = workflow.graph
         state = StateManager(execution.id)
 
         # 1️⃣ Récupérer la définition du node
@@ -50,10 +51,20 @@ class Orchestrator:
         agent_key = node.get("agent_key")
         agent_config = node.get("config", {})
 
-        # 2️⃣ Inputs = outputs des parents
-        inputs = state.get_dependencies(node_id, workflow)
+        # 2️⃣ Déterminer les parents de ce node
+        parents = [e["source"] for e in graph["edges"] if e["target"] == node_id]
 
-        # 3️⃣ Création en DB
+        # 3️⃣ Construire les inputs
+        if not parents:
+            # 👉 PREMIER NŒUD DU WORKFLOW
+            # On utilise les données brutes mises dans execution.context["__input__"]
+            inputs = execution.context.get("__input__", {})
+            print(f"[Orchestrator] Using raw __input__ for node {node_id}: {inputs}")
+        else:
+            # 👉 Nœuds suivants : on récupère les outputs des parents
+            inputs = state.get_dependencies(node_id, workflow)
+
+        # 4️⃣ Création en DB
         with transaction.atomic():
             Task.objects.create(
                 task_uuid=task_uuid,
@@ -65,7 +76,7 @@ class Orchestrator:
                 input=inputs
             )
 
-        # 4️⃣ Payload envoyé au worker
+        # 5️⃣ Payload envoyé au worker
         payload = {
             "task_uuid": task_uuid,
             "execution_id": execution.id,

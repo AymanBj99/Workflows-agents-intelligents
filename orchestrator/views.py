@@ -4,6 +4,11 @@ from rest_framework.response import Response
 from django.utils import timezone
 from orchestrator.orchestrator import Orchestrator
 from rest_framework.views import APIView
+from orchestrator.state_manager import StateManager
+from rest_framework.parsers import JSONParser
+from rest_framework_xml.parsers import XMLParser
+from rest_framework_xml.renderers import XMLRenderer
+
 
 from .models import Workflow, Execution, Task, Agent
 from .serializers import WorkflowSerializer, ExecutionSerializer, TaskSerializer
@@ -32,25 +37,48 @@ class WorkflowDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class StartExecutionView(APIView):
+    parser_classes = [JSONParser, XMLParser]
     def post(self, request, workflow_id):
+        print("🔥 Received body:", request.data)
+
+        # -------------------------------
+        # 1️⃣ Récupérer le workflow
+        # -------------------------------
         try:
             workflow = Workflow.objects.get(id=workflow_id)
         except Workflow.DoesNotExist:
             return Response({"error": "Workflow not found"}, status=404)
 
+        # -------------------------------
+        # 2️⃣ Récupérer input_data du body
+        # -------------------------------
+        input_data = request.data.get("input_data", {})
+
+        # -------------------------------
+        # 3️⃣ Créer execution + stocker input dans context
+        # -------------------------------
         execution = Execution.objects.create(
             workflow=workflow,
             state="PENDING",
-            context={}
+            context={"__input__": input_data}
         )
 
-        # APPEL DE L’ORCHESTRATEUR
+        # -------------------------------
+        # 4️⃣ Injecter input dans Redis
+        # -------------------------------
+        state = StateManager(execution.id)
+        state.set("__input__", input_data)
+
+        # -------------------------------
+        # 5️⃣ Lancer le workflow
+        # -------------------------------
         orch = Orchestrator()
         orch.start_execution(execution)
 
         return Response({
             "message": "Execution started",
-            "execution_id": execution.id
+            "execution_id": execution.id,
+            "input_data_received": input_data
         }, status=201)
 
 

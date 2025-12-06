@@ -6,5 +6,10 @@ channels-redis
 psycopg2-binary
 requests
 openai
+redis
+kafka-python
+python-dotenv
+pydantic
+msgpack
 
 

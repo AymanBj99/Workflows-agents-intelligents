@@ -10,7 +10,10 @@ redis
 kafka-python
 python-dotenv
 pydantic
-#
 msgpack
+fastapi
+uvicorn
+kafka-python
+dj-database-url
 
 

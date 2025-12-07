@@ -1,22 +1,20 @@
-version: '3.8'
-
 services:
   # =========================
   # DATABASE
   # =========================
-  postgres:
-    image: postgres:16-alpine
+  postgres_db:
+    image: postgres:15
     container_name: postgres_db
     environment:
-      POSTGRES_DB: orchestrator_db
-      POSTGRES_USER: orchestrator
-      POSTGRES_PASSWORD: orchestrator_password
+      POSTGRES_DB: workflow_db
+      POSTGRES_USER: workflow_user
+      POSTGRES_PASSWORD: workflow
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U orchestrator"]
+      test: ["CMD-SHELL", "pg_isready -U workflow_user -d workflow_db"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -26,63 +24,79 @@ services:
   # =========================
   # ZOOKEEPER + KAFKA
   # =========================
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.4.0
-    container_name: kafka_zookeeper
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-    ports:
-      - "2181:2181"
-    volumes:
-      - zookeeper_data:/var/lib/zookeeper/data
-    networks:
-      - orchestrator_network
 
-  kafka:
-    image: confluentinc/cp-kafka:7.4.0
-    container_name: kafka_broker
-    depends_on:
-      - zookeeper
-    ports:
-      - "9092:9092"
-    environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
-      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-    volumes:
-      - kafka_data:/var/lib/kafka/data
-    healthcheck:
-      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:9092 --list"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - orchestrator_network
+  # zookeeper:
+  #   image: confluentinc/cp-zookeeper:7.4.0
+  #   container_name: kafka_zookeeper
+  #   environment:
+  #     ZOOKEEPER_CLIENT_PORT: 2181
+  #     ZOOKEEPER_TICK_TIME: 2000
+  #   ports:
+  #     - "2181:2181"
+  #   volumes:
+  #     - zookeeper_data:/var/lib/zookeeper/data
+  #   networks:
+  #     - orchestrator_network
+
+  # kafka:
+  #   image: confluentinc/cp-kafka:7.4.0
+  #   container_name: kafka_broker
+  #   depends_on:
+  #     - zookeeper
+  #   ports:
+  #     - "9092:9092"
+  #   environment:
+  #     KAFKA_BROKER_ID: 1
+  #     KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+  #     KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+  #     KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+  #     KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  #   volumes:
+  #     - kafka_data:/var/lib/kafka/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:9092 --list"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   networks:
+  #     - orchestrator_network
 
   # =========================
   # KAFKA TOPIC INIT
   # =========================
-  topic-init:
-    image: confluentinc/cp-kafka:7.4.0
-    container_name: kafka_topic_init
-    depends_on:
-      kafka:
-        condition: service_healthy
-    entrypoint: ["/bin/sh", "-c"]
-    command: |
-      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic prediction-requests --partitions 3 --replication-factor 1 &&
-      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic prediction-responses --partitions 3 --replication-factor 1 &&
-      echo "Kafka topics created."
-    networks:
-      - orchestrator_network
+  # topic-init:
+  #   image: confluentinc/cp-kafka:7.4.0
+  #   container_name: kafka_topic_init
+  #   depends_on:
+  #     kafka:
+  #       condition: service_healthy
+  #   entrypoint: "/bin/sh"
+  #   command: -c "kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic prediction_requests --partitions 3 --replication-factor 1 && kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic prediction_responses --partitions 3 --replication-factor 1 && echo 'Kafka topics created.'"
+  #   networks:
+  #     - orchestrator_network
 
   # =========================
-  # REDIS (MESSAGE BUS INTERNE)
+  # EXTERNAL SYSTEM
+  # =========================
+  # external_system:
+  #   build:
+  #     context: ./external_system
+  #   container_name: external_system
+  #   command: uvicorn fastapi_app:app --host 0.0.0.0 --port 9000
+  #   environment:
+  #     KAFKA_BROKER: kafka:9092
+  #     KAFKA_REQUEST_TOPIC: prediction_requests
+  #     KAFKA_RESPONSE_TOPIC: prediction_responses
+  #   depends_on:
+  #     kafka:
+  #       condition: service_healthy
+  #   networks:
+  #     - orchestrator_network
+  #   ports:
+  #     - "9000:9000"
+
+  # =========================
+  # REDIS
   # =========================
   redis:
     image: redis:7-alpine
@@ -100,12 +114,11 @@ services:
       - orchestrator_network
 
   # =========================
-  # ORCHESTRATOR DJANGO (MODULE CERVEAU)
+  # ORCHESTRATOR DJANGO
   # =========================
   orchestrator:
     build:
       context: .
-      dockerfile: Dockerfile
     container_name: orchestrator
     command: >
       sh -c "python manage.py migrate &&
@@ -113,14 +126,11 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgresql://orchestrator:orchestrator_password@postgres:5432/orchestrator_db
-      KAFKA_BROKER: kafka:9092
+      DATABASE_URL: postgresql://workflow_user:workflow@postgres_db:5432/workflow_db
       REDIS_URL: redis://redis:6379/0
       DJANGO_SETTINGS_MODULE: core.settings
     depends_on:
-      postgres:
-        condition: service_healthy
-      kafka:
+      postgres_db:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -130,20 +140,16 @@ services:
       - orchestrator_network
 
   # =========================
-  # WORKER → AGENTS & EXECUTION
+  # WORKER
   # =========================
   worker:
     build:
       context: .
-      dockerfile: Dockerfile
     container_name: simple_worker
-    command: python workers/worker.py
+    command: python workers/simple_worker.py
     environment:
-      KAFKA_BROKER: kafka:9092
       REDIS_URL: redis://redis:6379/0
     depends_on:
-      kafka:
-        condition: service_healthy
       redis:
         condition: service_healthy
     volumes:
@@ -152,14 +158,13 @@ services:
       - orchestrator_network
 
   # =========================
-  # LISTENER → TRAITE LES RÉSULTATS DES WORKERS
+  # LISTENER
   # =========================
   listener:
     build:
       context: .
-      dockerfile: Dockerfile
     container_name: orchestrator_listener
-    command: python orchestrator/listener.py
+    command: python orchestrator/start_listener.py
     depends_on:
       redis:
         condition: service_healthy
@@ -174,11 +179,10 @@ services:
 volumes:
   postgres_data:
   zookeeper_data:
-  kafka_data:
   redis_data:
 
 # =========================
-# NETWORK
+# NETWORKS
 # =========================
 networks:
   orchestrator_network:

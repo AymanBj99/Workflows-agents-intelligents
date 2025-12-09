@@ -16,8 +16,9 @@ from orchestrator.message_bus import MessageBus
 from orchestrator.models import Task
 from django.utils import timezone
 
-# ⭐ Importation du vrai registry
-from backend.agents.registry import AGENT_REGISTRY, get_agent
+from backend.agents.registry import AGENT_REGISTRY
+from backend.agents.integration.kafka_response_wait import KafkaResponseWaitAgent
+
 
 bus = MessageBus()
 

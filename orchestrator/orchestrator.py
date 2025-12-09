@@ -48,7 +48,7 @@ class Orchestrator:
         # 1️⃣ Récupérer la définition du node
         node = next(n for n in workflow.graph["nodes"] if n["id"] == node_id)
 
-        agent_key = node.get("agent_key")
+        agent_key = node.get("agent")
         agent_config = node.get("config", {})
 
         # 2️⃣ Déterminer les parents de ce node

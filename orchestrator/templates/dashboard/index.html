@@ -1,0 +1,194 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <div class="page-title">
+        <h1>Dashboard</h1>
+        <p>Bienvenue sur votre plateforme de gestion des workflows</p>
+    </div>
+    <a href="{% url 'client_create' %}" class="btn btn-primary">
+        <i data-lucide="plus" style="width: 18px; height: 18px;"></i>
+        Nouveau Client
+    </a>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid fade-in" style="animation-delay: 0.1s;">
+    <div class="stat-card">
+        <div class="stat-icon primary">
+            <i data-lucide="building-2"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ stats.clients }}</h3>
+            <p>Clients actifs</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon success">
+            <i data-lucide="share-2"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ stats.social_accounts }}</h3>
+            <p>Comptes sociaux</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon warning">
+            <i data-lucide="git-branch"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ stats.workflows }}</h3>
+            <p>Workflows</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon accent">
+            <i data-lucide="play-circle"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ stats.executions }}</h3>
+            <p>Exécutions</p>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Clients -->
+<div class="card fade-in" style="animation-delay: 0.2s; margin-bottom: 2rem;">
+    <div class="card-header">
+        <h3 class="card-title">Clients récents</h3>
+        <a href="{% url 'clients' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">
+            Voir tout
+        </a>
+    </div>
+    
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Comptes sociaux</th>
+                    <th>Workflows</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in recent_clients %}
+                <tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <div style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-weight: 600;">
+                                {{ client.name|slice:":1" }}
+                            </div>
+                            <div>
+                                <div style="font-weight: 600;">{{ client.name }}</div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">{{ client.owner.username }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.5rem;">
+                            {% for account in client.social_accounts.all|slice:":3" %}
+                            <div class="platform-icon platform-{{ account.platform }}">
+                                {% if account.platform == 'facebook' %}
+                                    <i data-lucide="facebook" style="width: 16px; height: 16px;"></i>
+                                {% elif account.platform == 'instagram' %}
+                                    <i data-lucide="instagram" style="width: 16px; height: 16px;"></i>
+                                {% endif %}
+                            </div>
+                            {% empty %}
+                            <span style="color: var(--text-muted);">Aucun</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>{{ client.client_workflows.count }}</td>
+                    <td>
+                        {% if client.is_active %}
+                        <span class="badge badge-success">Actif</span>
+                        {% else %}
+                        <span class="badge badge-danger">Inactif</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'client_detail' client.id %}" class="btn btn-secondary" style="padding: 0.5rem 0.75rem;">
+                            <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                        <i data-lucide="inbox" style="width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.5;"></i>
+                        <p>Aucun client pour le moment</p>
+                        <a href="{% url 'client_create' %}" class="btn btn-primary" style="margin-top: 1rem;">
+                            Créer votre premier client
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Recent Executions -->
+<div class="card fade-in" style="animation-delay: 0.3s;">
+    <div class="card-header">
+        <h3 class="card-title">Exécutions récentes</h3>
+        <a href="{% url 'executions' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">
+            Voir tout
+        </a>
+    </div>
+    
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Workflow</th>
+                    <th>Statut</th>
+                    <th>Démarré</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for execution in recent_executions %}
+                <tr>
+                    <td>#{{ execution.id }}</td>
+                    <td>{{ execution.workflow.name }}</td>
+                    <td>
+                        {% if execution.state == 'COMPLETED' %}
+                        <span class="badge badge-success">Terminé</span>
+                        {% elif execution.state == 'RUNNING' %}
+                        <span class="badge badge-warning">En cours</span>
+                        {% elif execution.state == 'FAILED' %}
+                        <span class="badge badge-danger">Échec</span>
+                        {% else %}
+                        <span class="badge badge-primary">En attente</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ execution.started_at|date:"d/m/Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                        Aucune exécution récente
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Reinitialize icons after page load
+    lucide.createIcons();
+</script>
+{% endblock %}

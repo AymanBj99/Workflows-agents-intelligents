@@ -1,0 +1,132 @@
+{% extends "instagram_agent/base.html" %}
+{% load custom_filters %} 
+{% block title %}Formulaire personnalisé{% endblock %}
+
+
+{% block content %}
+    <h1>Formulaire pour {{ intent_category|capfirst }}</h1>
+    
+    <div class="card">
+        <div class="card-body">
+            {% if intent_category == 'appointment' %}
+                <form action="{% url 'ig_handle_cta_form' %}" method="post">
+                    {% csrf_token %}
+                    <p>Veuillez choisir une date et une heure pour votre rendez-vous.</p>
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nom complet</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contact" class="form-label">Email ou téléphone</label>
+                        <input type="text" class="form-control" id="contact" name="contact" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="appointment_date" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="appointment_date" name="appointment_date" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="appointment_time" class="form-label">Heure</label>
+                        <select class="form-select" id="appointment_time" name="appointment_time" required>
+                            <option value="">Sélectionnez une heure</option>
+                            {% for hour in "9,10,11,12,13,14,15,16,17,18,19,20,21"|split:',' %}
+                                <option value="{{ hour }}:00">{{ hour }}:00</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <input type="hidden" name="intent_category" value="appointment">
+                    <button type="submit" class="btn btn-primary">Confirmer le rendez-vous</button>
+                </form>
+
+            {% elif intent_category == 'question' %}
+                <form action="{% url 'ig_handle_cta_form' %}" method="post">
+                    {% csrf_token %}
+                    <p>Veuillez nous donner plus de détails sur votre question.</p>
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nom complet</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contact" class="form-label">Email ou téléphone</label>
+                        <input type="text" class="form-control" id="contact" name="contact" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="question_text" class="form-label">Votre question</label>
+                        <textarea class="form-control" id="question_text" name="question_text" rows="4" required></textarea>
+                    </div>
+                    <input type="hidden" name="intent_category" value="question">
+                    <button type="submit" class="btn btn-primary">Envoyer la question</button>
+                </form>
+
+            {% elif intent_category == 'feedback' %}
+                <form action="{% url 'ig_handle_cta_form' %}" method="post">
+                    {% csrf_token %}
+                    <p>Nous apprécions vos commentaires. Veuillez nous faire part de vos retours.</p>
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nom complet</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contact" class="form-label">Email ou téléphone</label>
+                        <input type="text" class="form-control" id="contact" name="contact" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="rating" class="form-label">Notez votre expérience</label>
+                        <select class="form-select" id="rating" name="rating" required>
+                            <option value="">Sélectionnez une note</option>
+                            <option value="5">5 - Excellent</option>
+                            <option value="4">4 - Très bien</option>
+                            <option value="3">3 - Bien</option>
+                            <option value="2">2 - Passable</option>
+                            <option value="1">1 - Mauvais</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="feedback_text" class="form-label">Vos commentaires</label>
+                        <textarea class="form-control" id="feedback_text" name="feedback_text" rows="4"></textarea>
+                    </div>
+                    <input type="hidden" name="intent_category" value="feedback">
+                    <button type="submit" class="btn btn-primary">Envoyer le feedback</button>
+                </form>
+            {% elif intent_category == 'purchase' %}
+                <form action="{% url 'ig_handle_cta_form' %}" method="post">
+                    {% csrf_token %}
+                    <p>Merci de votre intérêt pour nos produits. Veuillez remplir ce formulaire pour finaliser votre achat.</p>
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nom complet</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contact" class="form-label">Email ou téléphone</label>
+                        <input type="text" class="form-control" id="contact" name="contact" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="product_name" class="form-label">Nom du produit</label>
+                        <input type="text" class="form-control" id="product_name" name="product_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Quantité</label>
+                        <input type="number" class="form-control" id="quantity" name="quantity" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="shipping_address" class="form-label">Adresse de livraison</label>
+                        <textarea class="form-control" id="shipping_address" name="shipping_address" rows="3" required></textarea>
+                    </div>
+                    <input type="hidden" name="intent_category" value="purchase">
+                    <button type="submit" class="btn btn-primary">Finaliser l'achat</button>
+                </form>
+            {% else %}
+                <p class="text-muted">Aucun formulaire spécifique n'est disponible pour cette intention.</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

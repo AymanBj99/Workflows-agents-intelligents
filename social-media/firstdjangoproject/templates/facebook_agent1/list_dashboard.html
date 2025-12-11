@@ -1,0 +1,838 @@
+{% extends 'facebook_agent/base.html' %} 
+{% load static %}
+
+{% block title %}Global Inscriptions Dashboard{% endblock %}
+
+{% block content %}
+<style>
+    .inscriptions-container {
+        padding: 0.5rem 0;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin-bottom: 2.5rem;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .page-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -30%;
+        width: 60%;
+        height: 200%;
+        background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='white' fill-opacity='0.1'%3E%3Cpath d='M20 20c0-11.046 8.954-20 20-20v40c-11.046 0-20-8.954-20-20z'/%3E%3C/g%3E%3C/svg%3E");
+        transform: rotate(25deg);
+    }
+
+    .page-header h1 {
+        font-weight: 700;
+        font-size: 2rem;
+        margin: 0;
+        position: relative;
+        z-index: 2;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .metrics-section {
+        margin-bottom: 3rem;
+    }
+
+    .section-title {
+        font-weight: 700;
+        font-size: 1.4rem;
+        color: var(--text-dark);
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 3px solid var(--primary-green);
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-title::before {
+        content: '';
+        position: absolute;
+        bottom: -3px;
+        left: 0;
+        width: 80px;
+        height: 3px;
+        background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+    }
+
+    .stats-card {
+        background: var(--card-white);
+        border-radius: 16px;
+        box-shadow: 0 8px 30px var(--shadow-medium);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .stats-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary-green), var(--light-green));
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(74, 155, 126, 0.2);
+    }
+
+    .stats-card.total::before {
+        background: linear-gradient(90deg, var(--primary-green), var(--light-green));
+    }
+
+    .stats-card.present::before {
+        background: linear-gradient(90deg, var(--light-green), var(--primary-green));
+    }
+
+    .stats-card.paid::before {
+        background: linear-gradient(90deg, var(--accent-gold), var(--light-gold));
+    }
+
+    .stats-card-body {
+        padding: 2rem;
+    }
+
+    .stats-card-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin-bottom: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .stats-card.total .stats-card-title { color: var(--primary-green); }
+    .stats-card.present .stats-card-title { color: var(--light-green); }
+    .stats-card.paid .stats-card-title { color: var(--accent-gold); }
+
+    .stats-card-value {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: var(--text-dark);
+        line-height: 1;
+        margin: 0;
+    }
+
+    .stats-card.total .stats-card-value { color: var(--primary-green); }
+    .stats-card.present .stats-card-value { color: var(--light-green); }
+    .stats-card.paid .stats-card-value { color: var(--accent-gold); }
+
+    .filters-card {
+        background: var(--card-white);
+        border-radius: 16px;
+        box-shadow: 0 8px 30px var(--shadow-light);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        margin-bottom: 2rem;
+        overflow: hidden;
+    }
+
+    .filters-card .card-header {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.05) 0%, rgba(200, 168, 130, 0.05) 100%);
+        border-bottom: 1px solid var(--border-light);
+        padding: 1.5rem 2rem;
+        position: relative;
+    }
+
+    .filters-card .card-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 2rem;
+        right: 2rem;
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+        opacity: 0.3;
+    }
+
+    .filters-card .card-body {
+        padding: 2rem;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--text-dark);
+        margin-bottom: 0.5rem;
+    }
+
+    .form-select {
+        border: 2px solid var(--border-light);
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        transition: all 0.3s ease;
+        font-size: 0.95rem;
+    }
+
+    .form-select:focus {
+        border-color: var(--primary-green);
+        box-shadow: 0 0 0 3px rgba(74, 155, 126, 0.1);
+        transform: translateY(-1px);
+    }
+
+    .btn-danger {
+        background: linear-gradient(135dc, #dc2626, #ef4444);
+        border: none;
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+        background: linear-gradient(135deg, #b91c1c, #dc2626);
+        transform: translateY(-1px);
+    }
+
+    .btn-danger:disabled {
+        background: var(--text-muted);
+        opacity: 0.6;
+    }
+
+    .table-container {
+        background: var(--card-white);
+        border-radius: 16px;
+        box-shadow: 0 8px 30px var(--shadow-medium);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        overflow: hidden;
+    }
+
+    .table-header {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.1) 0%, rgba(200, 168, 130, 0.1) 100%);
+        padding: 1.5rem 2rem;
+        border-bottom: 1px solid var(--border-light);
+        position: relative;
+    }
+
+    .table-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 2rem;
+        right: 2rem;
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+        opacity: 0.3;
+    }
+
+    .table-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text-dark);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .table thead th {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.1) 0%, rgba(200, 168, 130, 0.1) 100%);
+        color: var(--text-dark);
+        font-weight: 700;
+        border: none;
+        padding: 1.25rem 1rem;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .table tbody td {
+        padding: 1.25rem 1rem;
+        border-top: 1px solid var(--border-light);
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background: rgba(74, 155, 126, 0.02);
+    }
+
+    .badge {
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .badge.bg-success {
+        background: linear-gradient(135deg, var(--primary-green), var(--light-green)) !important;
+    }
+
+    .badge.bg-danger {
+        background: linear-gradient(135deg, #dc2626, #ef4444) !important;
+    }
+
+    .badge.bg-primary {
+        background: linear-gradient(135deg, var(--light-green), var(--primary-green)) !important;
+    }
+
+    .badge.bg-warning {
+        background: linear-gradient(135deg, var(--accent-gold), var(--light-gold)) !important;
+        color: var(--text-dark) !important;
+    }
+
+    .badge.bg-secondary {
+        background: linear-gradient(135deg, var(--text-muted), #9ca3af) !important;
+    }
+
+    .btn-outline-primary {
+        color: var(--primary-green);
+        border-color: var(--primary-green);
+        border-width: 2px;
+        padding: 0.5rem 1rem;
+        font-weight: 500;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        font-size: 0.85rem;
+    }
+
+    .btn-outline-primary:hover {
+        background: var(--primary-green);
+        border-color: var(--primary-green);
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .modal-content {
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 15px 50px var(--shadow-medium);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-bottom: none;
+        border-radius: 20px 20px 0 0;
+        padding: 1.5rem 2rem;
+        color: white;
+    }
+
+    .modal-title {
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .modal-body {
+        padding: 2rem;
+    }
+
+    .modal-footer {
+        padding: 1.5rem 2rem;
+        border-top: 1px solid var(--border-light);
+    }
+
+    .btn-secondary {
+        background: var(--text-muted);
+        border: none;
+        padding: 0.75rem 1.25rem;
+        font-weight: 500;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-secondary:hover {
+        background: var(--text-dark);
+        transform: translateY(-1px);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border: none;
+        padding: 0.75rem 1.25rem;
+        font-weight: 600;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, var(--dark-green) 0%, var(--primary-green) 100%);
+        transform: translateY(-1px);
+    }
+
+    .alert-info {
+        background: rgba(74, 155, 126, 0.1);
+        border: 1px solid rgba(74, 155, 126, 0.2);
+        color: var(--primary-green);
+        border-radius: 12px;
+        border-left: 4px solid var(--primary-green);
+        padding: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+        .inscriptions-container {
+            padding: 0;
+        }
+
+        .page-header {
+            padding: 2rem 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .page-header h1 {
+            font-size: 1.6rem;
+        }
+
+        .filters-card .card-body {
+            padding: 1.5rem;
+        }
+
+        .filters-card .card-header {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .table-header {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .table thead th,
+        .table tbody td {
+            padding: 1rem 0.75rem;
+        }
+    }
+</style>
+
+<div class="inscriptions-container">
+    <script>
+        // Injecte l'URL de base correcte pour l'API en utilisant la fonction 'url' de Django.
+        const INSCRIPTION_API_URL = "{% url 'update_inscription_status' pk=0 %}".replace('0/update_status/', '');
+    </script>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1><i class="bi bi-list-check"></i> Global Inscriptions Dashboard</h1>
+    </div>
+    
+    <!-- Metrics Section -->
+    <div class="metrics-section">
+        <h2 class="section-title">
+            <i class="bi bi-graph-up"></i>
+            Métriques d'Inscription Filtrées
+        </h2>
+        <div class="row" id="dynamicStatsRow">
+            <div class="col-md-4 mb-4">
+                <div class="stats-card total">
+                    <div class="stats-card-body">
+                        <div class="stats-card-title">Total Inscrits</div>
+                        <div class="stats-card-value" id="stat-total">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="stats-card present">
+                    <div class="stats-card-body">
+                        <div class="stats-card-title">Total Présents</div>
+                        <div class="stats-card-value" id="stat-present">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="stats-card paid">
+                    <div class="stats-card-body">
+                        <div class="stats-card-title">Total Payés</div>
+                        <div class="stats-card-value" id="stat-paid">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="filters-card">
+        <div class="card-header">
+            <h3 class="table-title">
+                <i class="bi bi-funnel"></i>
+                Filtres et Actions
+            </h3>
+        </div>
+        <div class="card-body">
+            <div class="row align-items-end">
+                <div class="col-md-5 mb-3">
+                    <label for="programFilter" class="form-label">Filtrer par Programme Uploadé:</label>
+                    <select id="programFilter" class="form-select">
+                        <option value="all" selected>-- Afficher Tous les Programmes --</option>
+                        {% for program in programs %}
+                            <option value="{{ program.pk }}" 
+                                    data-events-pks="{% for event in program.events.all %}{{ event.pk }},{% endfor %}"
+                            >
+                                {{ program.file_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-5 mb-3">
+                    <label for="eventFilter" class="form-label">Filtrer par Titre d'Événement:</label>
+                    <select id="eventFilter" class="form-select">
+                        <option value="all" selected>-- Afficher Tous les Événements --</option>
+                        {% for event in events %}
+                            <option value="{{ event.pk }}" 
+                                    data-program-pk="{{ event.uploaded_program.pk|default:'none' }}"
+                                    style="display: none;"
+                            >
+                                {{ event.titre }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <button id="exportPdfBtn" class="btn btn-danger w-100" disabled>
+                        <i class="bi bi-file-earmark-pdf me-2"></i> Exporter PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Table Section -->
+    <div class="table-container">
+        <div class="table-header">
+            <h2 class="table-title">
+                <i class="bi bi-table"></i>
+                Liste Détaillée
+            </h2>
+        </div>
+        
+        {% if inscriptions %}
+            <div class="table-responsive">
+                <table class="table align-middle" id="inscriptionTable">
+                    <thead>
+                        <tr>
+                            <th>Programme</th>
+                            <th>Titre Événement</th>
+                            <th>Ville Événement</th>
+                            <th>Prix</th>
+                            <th>Nom Complet</th>
+                            <th class="text-center">Présent</th>
+                            <th class="text-center">Payé</th>
+                            <th>Date</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inscription in inscriptions %}
+                            {% with event=inscription.event %}
+                            <tr data-event-id="{{ event.pk }}" 
+                                data-program-id="{{ event.uploaded_program.pk|default:'none' }}"
+                                data-present="{{ inscription.present|yesno:'true,false' }}"
+                                data-paid="{{ inscription.paid|yesno:'true,false' }}"
+                                data-inscription-pk="{{ inscription.pk }}"
+                            >
+                                <td>{{ event.uploaded_program.file_name|default:"N/A" }}</td>
+                                <td>{{ event.titre }}</td>
+                                <td>{{ event.ville }}</td>
+                                <td>
+                                    {% if event.gratuit %}
+                                        <span class="badge bg-success">GRATUIT</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Non défini</span>
+                                    {% endif %}
+                                </td>   
+                                
+                                <td>{{ inscription.full_name }}</td>
+                                
+                                <td class="text-center status-present">
+                                    <span class="badge {% if inscription.present %}bg-success{% else %}bg-danger{% endif %}">
+                                        {% if inscription.present %}Oui{% else %}Non{% endif %}
+                                    </span>
+                                </td>
+
+                                <td class="text-center status-paid">
+                                    <span class="badge {% if inscription.paid %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                                        {% if inscription.paid %}Payé{% else %}Non Payé{% endif %}
+                                    </span>
+                                </td>
+                                <td>{{ inscription.inscription_date }}</td>
+                                
+                                <td class="text-center">
+                                    <button type="button" 
+                                            class="btn btn-outline-primary modify-status-btn" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#statusModal" 
+                                            data-inscription-pk="{{ inscription.pk }}"
+                                            data-current-present="{{ inscription.present|lower }}"
+                                            data-current-paid="{{ inscription.paid|lower }}"
+                                    >
+                                        Modifier Statut
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endwith %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-info m-4" role="alert">
+                <i class="bi bi-info-circle me-2"></i>
+                Aucune inscription n'a encore été enregistrée.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Status Modification Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1" aria-labelledby="statusModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="statusModalLabel"><i class="bi bi-pencil-square"></i> Modification des Statuts</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modalInscriptionPk">
+                <p>Mise à jour pour: <strong id="modalFullName"></strong></p>
+                
+                <div class="mb-3">
+                    <label class="form-label">Statut de Participation (Présence)</label>
+                    <select id="modalPresentStatus" class="form-select">
+                        <option value="true">Oui (Présent)</option>
+                        <option value="false">Non (Absent)</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Statut de Paiement</label>
+                    <select id="modalPaidStatus" class="form-select">
+                        <option value="true">Payé</option>
+                        <option value="false">Non Payé</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary" id="saveStatusBtn"><i class="bi bi-check-circle me-2"></i> Enregistrer les modifications</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const programFilter = document.getElementById('programFilter');
+        const eventFilter = document.getElementById('eventFilter');
+        const exportPdfBtn = document.getElementById('exportPdfBtn');
+        const inscriptionRows = document.querySelectorAll('#inscriptionTable tbody tr');
+        const allEventOptions = document.querySelectorAll('#eventFilter option');
+        
+        const statusModal = document.getElementById('statusModal');
+        const modalFullName = document.getElementById('modalFullName');
+        const modalInscriptionPk = document.getElementById('modalInscriptionPk');
+        const modalPresentStatus = document.getElementById('modalPresentStatus');
+        const modalPaidStatus = document.getElementById('modalPaidStatus');
+        const saveStatusBtn = document.getElementById('saveStatusBtn');
+
+        // --- CSRF Token Helper ---
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    let cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        // --- FILTERING AND STATS LOGIC ---
+        function updateEventFilter() {
+            const selectedProgramId = programFilter.value;
+            eventFilter.value = 'all'; 
+            
+            allEventOptions.forEach(option => {
+                const programPk = option.getAttribute('data-program-pk');
+                if (programPk) {
+                    if (selectedProgramId === 'all' || programPk === selectedProgramId) {
+                        option.style.display = ''; 
+                    } else {
+                        option.style.display = 'none'; 
+                    }
+                } else if (option.value === 'all') {
+                    option.style.display = ''; 
+                }
+            });
+            applyTableFilters();
+        }
+
+        function applyTableFilters() {
+            const selectedProgramId = programFilter.value;
+            const selectedEventId = eventFilter.value;
+            
+            if (selectedProgramId !== 'all' && selectedEventId !== 'all') {
+                exportPdfBtn.disabled = false;
+            } else {
+                exportPdfBtn.disabled = true;
+            }
+      
+            let totalCount = 0;
+            let presentCount = 0;
+            let paidCount = 0;
+
+            inscriptionRows.forEach(row => {
+                const rowProgramId = row.getAttribute('data-program-id');
+                const rowEventId = row.getAttribute('data-event-id');
+                const isPresent = row.getAttribute('data-present') === 'true'; 
+                const isPaid = row.getAttribute('data-paid') === 'true'; 
+                
+                let programMatch = selectedProgramId === 'all' || rowProgramId === selectedProgramId;
+                let eventMatch = selectedEventId === 'all' || rowEventId === selectedEventId;
+
+                if (programMatch && eventMatch) {
+                    row.style.display = ''; 
+                    totalCount++;
+                    if (isPresent) presentCount++;
+                    if (isPaid) paidCount++;
+                } else {
+                    row.style.display = 'none'; 
+                }
+            });
+            
+            document.getElementById('stat-total').textContent = totalCount;
+            document.getElementById('stat-present').textContent = presentCount;
+            document.getElementById('stat-paid').textContent = paidCount;
+        }
+
+        programFilter.addEventListener('change', updateEventFilter);
+        eventFilter.addEventListener('change', applyTableFilters);
+        
+        // --- API CALL HANDLER ---
+        function handleStatusChange(url, data, onSuccess) {
+            return fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken 
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    onSuccess(data);
+                } else {
+                    throw new Error(`Error from server: ${data.error}`);
+                }
+            });
+        }
+        
+        // --- UI Update Helper ---
+        function updateRowBadges(row) {
+            const isPresent = row.getAttribute('data-present') === 'true';
+            const isPaid = row.getAttribute('data-paid') === 'true';
+            
+            const presentCell = row.querySelector('.status-present');
+            presentCell.innerHTML = `<span class="badge ${isPresent ? 'bg-success' : 'bg-danger'}">${isPresent ? 'Oui' : 'Non'}</span>`;
+
+            const paidCell = row.querySelector('.status-paid');
+            paidCell.innerHTML = `<span class="badge ${isPaid ? 'bg-primary' : 'bg-warning text-dark'}">${isPaid ? 'Payé' : 'Non Payé'}</span>`;
+            
+            const button = row.querySelector('.modify-status-btn');
+            button.setAttribute('data-current-present', isPresent);
+            button.setAttribute('data-current-paid', isPaid);
+        }
+
+        // --- MODAL INTERACTION ---
+        statusModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const inscriptionPk = button.getAttribute('data-inscription-pk');
+            const currentPresent = button.getAttribute('data-current-present');
+            const currentPaid = button.getAttribute('data-current-paid');
+            
+            const row = document.querySelector(`tr[data-inscription-pk="${inscriptionPk}"]`);
+            const fullName = row ? row.querySelector('td:nth-child(5)').textContent.trim() : 'N/A';
+            
+            modalFullName.textContent = fullName;
+            modalInscriptionPk.value = inscriptionPk;
+            modalPresentStatus.value = currentPresent;
+            modalPaidStatus.value = currentPaid;
+        });
+
+        saveStatusBtn.addEventListener('click', function() {
+            const inscriptionPk = modalInscriptionPk.value;
+            const newPresent = modalPresentStatus.value === 'true';
+            const newPaid = modalPaidStatus.value === 'true';
+            
+            const url = INSCRIPTION_API_URL + inscriptionPk + '/update_status/';
+            const row = document.querySelector(`tr[data-inscription-pk="${inscriptionPk}"]`);
+            const updates = [];
+
+            if (row.getAttribute('data-present') !== modalPresentStatus.value) {
+                updates.push(
+                    handleStatusChange(url, { field: 'present', value: newPresent }, () => {
+                        row.setAttribute('data-present', newPresent ? 'true' : 'false');
+                    })
+                );
+            }
+
+            if (row.getAttribute('data-paid') !== modalPaidStatus.value) {
+                updates.push(
+                    handleStatusChange(url, { field: 'paid', value: newPaid }, () => {
+                        row.setAttribute('data-paid', newPaid ? 'true' : 'false');
+                    })
+                );
+            }
+            
+            if (updates.length > 0) {
+                const modal = bootstrap.Modal.getInstance(statusModal);
+                
+                Promise.all(updates)
+                    .then(() => {
+                        modal.hide();
+                        updateRowBadges(row);
+                        applyTableFilters();
+                        console.log('All statuses updated successfully and DB saved.');
+                    })
+                    .catch(error => {
+                        console.error('Status update failed:', error.message);
+                        alert(`Mise à jour échouée: ${error.message}.`);
+                    });
+            } else {
+                const modal = bootstrap.Modal.getInstance(statusModal);
+                modal.hide();
+            }
+        });
+
+        exportPdfBtn.addEventListener('click', function() {
+            const programId = programFilter.value;
+            const eventId = eventFilter.value;
+            
+            if (programId === 'all' || eventId === 'all') {
+                alert("Veuillez sélectionner un Programme et un Événement spécifiques pour exporter la liste.");
+                return;
+            }
+
+            const exportUrl = "{% url 'export_inscriptions_pdf' %}?program_pk=" + programId + "&event_pk=" + eventId;
+            window.open(exportUrl, '_blank');
+        });
+
+        // --- Initialization ---
+        updateEventFilter();
+    });
+</script>
+{% endblock %}

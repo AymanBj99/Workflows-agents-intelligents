@@ -1,0 +1,119 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Clients{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <div class="page-title">
+        <h1>Clients</h1>
+        <p>Gérez vos entreprises clientes et leurs comptes sociaux</p>
+    </div>
+    <a href="{% url 'client_create' %}" class="btn btn-primary">
+        <i data-lucide="plus" style="width: 18px; height: 18px;"></i>
+        Nouveau Client
+    </a>
+</div>
+
+<div class="card fade-in" style="animation-delay: 0.1s;">
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Comptes sociaux</th>
+                    <th>Workflows actifs</th>
+                    <th>Statut</th>
+                    <th>Créé le</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                <tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <div
+                                style="width: 44px; height: 44px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 1.1rem;">
+                                {{ client.name|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <div style="font-weight: 600;">{{ client.name }}</div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">{{ client.slug }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            {% for account in client.social_accounts.all %}
+                            <div class="platform-icon platform-{{ account.platform }}" title="{{ account.name }}">
+                                {% if account.platform == 'facebook' %}
+                                <i data-lucide="facebook" style="width: 16px; height: 16px;"></i>
+                                {% elif account.platform == 'instagram' %}
+                                <i data-lucide="instagram" style="width: 16px; height: 16px;"></i>
+                                {% elif account.platform == 'linkedin' %}
+                                <i data-lucide="linkedin" style="width: 16px; height: 16px;"></i>
+                                {% else %}
+                                <i data-lucide="globe" style="width: 16px; height: 16px;"></i>
+                                {% endif %}
+                            </div>
+                            {% empty %}
+                            <span style="color: var(--text-muted); font-size: 0.85rem;">Aucun compte</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge badge-primary">{{ client.client_workflows.count }}</span>
+                    </td>
+                    <td>
+                        {% if client.is_active %}
+                        <span class="badge badge-success">
+                            <i data-lucide="check-circle" style="width: 12px; height: 12px;"></i>
+                            Actif
+                        </span>
+                        {% else %}
+                        <span class="badge badge-danger">
+                            <i data-lucide="x-circle" style="width: 12px; height: 12px;"></i>
+                            Inactif
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td style="color: var(--text-secondary);">{{ client.created_at|date:"d/m/Y" }}</td>
+                    <td>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <a href="{% url 'client_detail' client.id %}" class="btn btn-secondary"
+                                style="padding: 0.5rem 0.75rem;" title="Voir">
+                                <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+                            </a>
+                            <a href="{% url 'client_edit' client.id %}" class="btn btn-secondary"
+                                style="padding: 0.5rem 0.75rem;" title="Modifier">
+                                <i data-lucide="pencil" style="width: 16px; height: 16px;"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                        <i data-lucide="building-2"
+                            style="width: 64px; height: 64px; margin-bottom: 1rem; opacity: 0.3;"></i>
+                        <p style="font-size: 1.1rem; margin-bottom: 0.5rem;">Aucun client</p>
+                        <p style="font-size: 0.9rem; margin-bottom: 1.5rem;">Commencez par créer votre premier client
+                        </p>
+                        <a href="{% url 'client_create' %}" class="btn btn-primary">
+                            <i data-lucide="plus" style="width: 18px; height: 18px;"></i>
+                            Créer un client
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,1251 @@
+{% extends "facebook_agent/base.html" %}
+{% load custom_filters %}
+{% load page_extras %}
+{% load static %}
+{% block extra_head %}
+{% endblock %}
+
+{% block title %}Résultats de l'Extraction{% endblock %}
+
+{% block content %}
+<style>
+    .extraction-container {
+        padding: 0.5rem 0;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin-bottom: 2rem;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .page-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -30%;
+        width: 60%;
+        height: 200%;
+        background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='white' fill-opacity='0.1'%3E%3Cpath d='M20 20c0-11.046 8.954-20 20-20v40c-11.046 0-20-8.954-20-20z'/%3E%3C/g%3E%3C/svg%3E");
+        transform: rotate(25deg);
+    }
+
+    .page-header h2 {
+        font-weight: 700;
+        font-size: 1.8rem;
+        margin: 0 0 0.75rem 0;
+        position: relative;
+        z-index: 2;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .page-header p {
+        font-size: 1rem;
+        opacity: 0.95;
+        margin: 0;
+        position: relative;
+        z-index: 2;
+    }
+
+    .header-actions {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .events-badge {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        padding: 0.75rem 1.25rem;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 1rem;
+    }
+
+    .btn-outline-light {
+        color: white;
+        border-color: rgba(255, 255, 255, 0.5);
+        border-width: 2px;
+        padding: 0.75rem 1.25rem;
+        font-weight: 600;
+        border-radius: 12px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline-light:hover {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: white;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .controls-card {
+        background: var(--card-white);
+        border-radius: 16px;
+        box-shadow: 0 8px 30px var(--shadow-light);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .controls-card .card-body {
+        padding: 1.5rem 2rem;
+    }
+
+    .btn-group .btn {
+        border-radius: 10px;
+        font-weight: 500;
+        padding: 0.75rem 1rem;
+        border: 2px solid var(--border-light);
+        transition: all 0.3s ease;
+    }
+
+    .btn-group .btn.active {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-color: var(--primary-green);
+        color: white;
+    }
+
+    .btn-group .btn:not(.active) {
+        background: white;
+        color: var(--text-dark);
+    }
+
+    .btn-group .btn:not(.active):hover {
+        background: rgba(74, 155, 126, 0.1);
+        border-color: var(--primary-green);
+    }
+
+    .search-input-group {
+        max-width: 300px;
+    }
+
+    .search-input-group .input-group-text {
+        background: rgba(74, 155, 126, 0.1);
+        border: 2px solid var(--border-light);
+        border-right: none;
+        color: var(--primary-green);
+    }
+
+    .search-input-group .form-control {
+        border: 2px solid var(--border-light);
+        border-left: none;
+        transition: all 0.3s ease;
+    }
+
+    .search-input-group .form-control:focus {
+        border-color: var(--primary-green);
+        box-shadow: 0 0 0 3px rgba(74, 155, 126, 0.1);
+    }
+
+    .event-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .event-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(74, 155, 126, 0.15);
+    }
+
+    .event-card .card-header {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.05) 0%, rgba(200, 168, 130, 0.05) 100%);
+        border-bottom: 1px solid rgba(74, 155, 126, 0.1);
+        padding: 1.5rem;
+    }
+
+    .event-card .card-title {
+        color: var(--text-dark);
+        font-weight: 700;
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    .event-card .badge {
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .badge.bg-success {
+        background: linear-gradient(135deg, var(--primary-green), var(--light-green)) !important;
+    }
+
+    .badge.bg-warning {
+        background: linear-gradient(135deg, var(--accent-gold), var(--light-gold)) !important;
+        color: var(--text-dark) !important;
+    }
+
+    .badge.bg-secondary-subtle {
+        background: rgba(108, 117, 125, 0.1) !important;
+        color: var(--text-muted) !important;
+    }
+
+    .event-card .card-body {
+        padding: 1.5rem;
+    }
+
+    .status-badge {
+        text-align: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .event-detail {
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .event-detail i {
+        color: var(--primary-green);
+        font-size: 1.1rem;
+        margin-top: 0.1rem;
+        width: 16px;
+    }
+
+    .event-detail .detail-content {
+        flex: 1;
+    }
+
+    .event-detail .fw-medium {
+        color: var(--text-dark);
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .event-detail small {
+        color: var(--text-muted);
+        line-height: 1.4;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+    }
+
+    .btn-sm {
+        padding: 0.5rem 1rem;
+        font-size: 0.85rem;
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-warning {
+        background: linear-gradient(135deg, var(--accent-gold), var(--light-gold));
+        border: none;
+        color: var(--text-dark);
+    }
+
+    .btn-warning:hover {
+        background: linear-gradient(135deg, var(--light-gold), var(--accent-gold));
+        transform: translateY(-1px);
+        color: var(--text-dark);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-green), var(--light-green));
+        border: none;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, var(--dark-green), var(--primary-green));
+        transform: translateY(-1px);
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, var(--light-green), var(--primary-green));
+        border: none;
+    }
+
+    .btn-success:hover {
+        background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+        transform: translateY(-1px);
+    }
+
+    .table-container {
+        background: var(--card-white);
+        border-radius: 16px;
+        box-shadow: 0 8px 30px var(--shadow-medium);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        overflow: hidden;
+    }
+
+    .table thead th {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.1) 0%, rgba(200, 168, 130, 0.1) 100%);
+        color: var(--text-dark);
+        font-weight: 700;
+        border: none;
+        padding: 1.25rem 1.5rem;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .table tbody td {
+        padding: 1.25rem 1.5rem;
+        border-top: 1px solid var(--border-light);
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background: rgba(74, 155, 126, 0.02);
+    }
+
+    .modal-content {
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 15px 50px var(--shadow-medium);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-bottom: none;
+        border-radius: 20px 20px 0 0;
+        padding: 1.5rem 2rem;
+        color: white;
+    }
+
+    .modal-header.bg-warning {
+        background: linear-gradient(135deg, var(--accent-gold) 0%, var(--light-gold) 100%);
+        color: var(--text-dark);
+    }
+
+    .modal-title {
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .modal-body {
+        padding: 2rem;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--card-white);
+        border-radius: 20px;
+        box-shadow: 0 8px 30px var(--shadow-light);
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        color: var(--primary-green);
+        opacity: 0.6;
+        margin-bottom: 1.5rem;
+        display: block;
+    }
+
+    .empty-state h4 {
+        color: var(--text-dark);
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+
+    .empty-state p {
+        color: var(--text-muted);
+        margin-bottom: 2rem;
+        line-height: 1.6;
+    }
+
+    .nav-tabs .nav-link {
+        color: var(--text-muted);
+        font-weight: 500;
+        border: none;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s ease;
+        padding: 1rem 1.5rem;
+    }
+
+    .nav-tabs .nav-link:hover {
+        border-bottom-color: var(--accent-gold);
+        color: var(--text-dark);
+    }
+
+    .nav-tabs .nav-link.active {
+        color: var(--primary-green);
+        font-weight: 600;
+        border-bottom-color: var(--primary-green);
+        background: transparent;
+    }
+
+    .tab-content {
+        min-height: 300px;
+        padding-top: 1.5rem;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--text-dark);
+        margin-bottom: 0.5rem;
+    }
+
+    .form-control, .form-select {
+        border: 2px solid var(--border-light);
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        transition: all 0.3s ease;
+        font-size: 0.95rem;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--primary-green);
+        box-shadow: 0 0 0 3px rgba(74, 155, 126, 0.1);
+        transform: translateY(-1px);
+    }
+
+    .alert-info {
+        background: rgba(74, 155, 126, 0.1);
+        border: 1px solid rgba(74, 155, 126, 0.2);
+        color: var(--primary-green);
+        border-radius: 12px;
+        border-left: 4px solid var(--primary-green);
+    }
+
+    @media (max-width: 768px) {
+        .extraction-container {
+            padding: 0;
+        }
+
+        .page-header {
+            padding: 2rem 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .page-header h2 {
+            font-size: 1.5rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .header-actions {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.75rem;
+        }
+
+        .controls-card .card-body {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .btn-group {
+            width: 100%;
+        }
+
+        .btn-group .btn {
+            flex: 1;
+        }
+
+        .search-input-group {
+            max-width: 100%;
+            margin-top: 1rem;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+
+        .action-buttons .btn-sm {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="extraction-container">
+    <div class="row justify-content-center">
+        <div class="col-lg-11">
+            <!-- Page Header -->
+            <div class="page-header">
+                <div class="d-flex align-items-start justify-content-between flex-wrap">
+                    <div class="flex-grow-1 me-3">
+                        <h2>
+                            <i class="bi bi-file-earmark-bar-graph"></i>
+                            Résultats d'Extraction : <span style="opacity: 0.8;">{{ program.file_name }}</span>
+                        </h2>
+                        <p>
+                            Données extraites, enregistrées et structurées par l'IA le {{ program.uploaded_at|date:"d F Y à H:i" }}.
+                            {% if program.error_message %}
+                            <span style="color: #ffcccc; margin-left: 1rem;"><i class="bi bi-exclamation-triangle-fill me-1"></i> Erreur: {{ program.error_message|truncatechars:100 }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="header-actions">
+                        <span class="events-badge">
+                            {{ events|length }} événement{{ events|length|pluralize:"s" }}
+                        </span>
+                        <a href="{% url 'upload_program' %}" class="btn btn-outline-light">
+                            <i class="bi bi-arrow-left me-2"></i> Retour à la Liste
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            {% if events %}
+                <!-- Controls -->
+                <div class="controls-card">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <label class="form-label mb-2">Mode d'affichage :</label>
+                                <div class="btn-group" role="group" aria-label="View selector">
+                                    <input type="radio" class="btn-check" name="viewSelector" id="cardsViewBtn" autocomplete="off" checked>
+                                    <label class="btn btn-outline-primary" for="cardsViewBtn">
+                                        <i class="bi bi-grid-3x3-gap me-1"></i> Cartes
+                                    </label>
+                                    
+                                    <input type="radio" class="btn-check" name="viewSelector" id="tableViewBtn" autocomplete="off">
+                                    <label class="btn btn-outline-primary" for="tableViewBtn">
+                                        <i class="bi bi-table me-1"></i> Tableau
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 text-md-end">
+                                <div class="search-input-group input-group">
+                                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                    <input type="text" id="searchInput" class="form-control" placeholder="Rechercher...">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cards View -->
+                <div id="cardsView" class="row g-4">
+                    {% for event in events %} 
+                        <div class="col-xl-3 col-lg-4 col-md-6">
+                            <div class="card event-card h-100">
+                                <div class="card-header">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <h6 class="card-title">{{ event.titre|default:"Titre non spécifié"|truncatechars:35 }}</h6>
+                                        {% if event.gratuit is True %}
+                                            <span class="badge bg-success">Gratuit</span>
+                                        {% elif event.gratuit is False and event.montant %}
+                                            <span class="badge bg-warning">{{ event.montant }} {{ event.devise|default:"" }}</span>
+                                        {% elif event.gratuit is False %}
+                                            <span class="badge bg-warning">Payant</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <div class="status-badge">
+                                        {% if event.publication_reminders %}
+                                            {% with reminders=event.publication_reminders|json_load_and_format|split:" | " %}
+                                            <span class="badge bg-warning" title="Configuration Enregistrée">
+                                                <i class="bi bi-clock-history me-1"></i>{{ reminders|length }} Rappel(s) configuré(s)
+                                            </span>
+                                            {% endwith %}
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle" title="Aucune configuration de publication">
+                                                <i class="bi bi-hourglass-split me-1"></i> Non planifié
+                                            </span>
+                                        {% endif %}
+                                    </div>
+
+                                    {% if event.date_debut %}
+                                    <div class="event-detail">
+                                        <i class="bi bi-calendar-check"></i>
+                                        <div class="detail-content">
+                                            <div class="fw-medium">Date</div>
+                                            <small>
+                                                {% if event.date_fin and event.date_debut != event.date_fin %}
+                                                    Du {{ event.date_debut|date:"d M Y H:i" }} au {{ event.date_fin|date:"d M Y H:i" }}
+                                                {% else %}
+                                                    Le {{ event.date_debut|date:"d M Y H:i" }}
+                                                {% endif %}
+                                            </small>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if event.horaires %}
+                                    <div class="event-detail">
+                                        <i class="bi bi-clock"></i>
+                                        <div class="detail-content">
+                                            <div class="fw-medium">Horaires</div>
+                                            <small>{{ event.horaires|json_load_and_format|truncatechars:50 }}</small>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if event.lieu %}
+                                    <div class="event-detail">
+                                        <i class="bi bi-geo-alt"></i>
+                                        <div class="detail-content">
+                                            <div class="fw-medium">Lieu</div>
+                                            <small>
+                                                {{ event.lieu }}
+                                                {% if event.ville %}
+                                                    <br>{{ event.ville }}
+                                                {% endif %}
+                                            </small>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    <div class="action-buttons mt-auto">
+                                        {% get_user_role request.user page as user_role %}
+                                        {% if user_role == 'admin' or user_role == 'creator' %}
+                                        <button class="btn btn-warning btn-sm flex-fill" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#configurePostsModal" 
+                                                data-event-id="{{ event.id }}"
+                                                data-event-title="{{ event.titre|default:'Événement' }}"
+                                                data-current-reminders="{{ event.publication_reminders|default:'[]' }}"
+                                                title="Configurer le plan de publication">
+                                            <i class="bi bi-gear me-1"></i> Configurer Posts
+                                        </button>
+                                        {% endif %}
+
+                                        <button class="btn btn-primary btn-sm flex-fill" data-bs-toggle="modal" data-bs-target="#eventModal{{ event.id }}">
+                                            <i class="bi bi-eye me-1"></i> Détails
+                                        </button>
+                                        
+                                        <form action="{% url 'event_posts' event.id %}" class="d-inline">
+                                            <button class="btn btn-success btn-sm flex-fill">
+                                                Publications
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Event Detail Modal -->
+                        <div class="modal fade" id="eventModal{{ event.id }}" tabindex="-1" aria-labelledby="eventModalLabel{{ event.id }}" aria-hidden="true">
+                          <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                            <div class="modal-content">
+                              <div class="modal-header">
+                                <h5 class="modal-title" id="eventModalLabel{{ event.id }}">{{ event.titre|default:"Titre non spécifié" }}</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                              </div>
+                              <div class="modal-body">
+                                <div class="row">
+                                    {% if event.qr_code_path %}
+                                    <div class="col-12 mb-4 text-center">
+                                        <div class="p-3 border rounded">
+                                            <p class="fw-bold mb-3">Code QR de l'événement:</p>
+                                            <img src="{% static event.qr_code_path %}" alt="Code QR pour l'événement {{ event.titre }}" style="width: 150px; height: 150px;" class="border rounded">
+                                            <br>
+                                            <a href="{% static event.qr_code_path %}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">Ouvrir</a>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    <div class="col-md-6">
+                                        {% if event.date_debut or event.date_fin or event.horaires %}
+                                        <div class="mb-4">
+                                            <h6 class="text-primary mb-3 border-bottom pb-2">
+                                                <i class="bi bi-calendar-check me-2"></i>Dates & Horaires
+                                            </h6>
+                                            <div class="ms-3">
+                                                {% if event.date_debut %}
+                                                <p><strong>Date de début :</strong> {{ event.date_debut|date:"d M Y H:i" }}</p>
+                                                {% endif %}
+                                                {% if event.date_fin %}
+                                                <p><strong>Date de fin :</strong> {{ event.date_fin|date:"d M Y H:i" }}</p>
+                                                {% endif %}
+                                                {% if event.horaires %}
+                                                <p><strong>Horaires :</strong> {{ event.horaires|json_load_and_format }}</p>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        
+                                        {% if event.lieu or event.ville %}
+                                        <div class="mb-4">
+                                            <h6 class="text-primary mb-3 border-bottom pb-2">
+                                                <i class="bi bi-geo-alt me-2"></i>Lieu
+                                            </h6>
+                                            <div class="ms-3">
+                                                {% if event.lieu %}<p><strong>Lieu :</strong> {{ event.lieu }}</p>{% endif %}
+                                                {% if event.ville %}<p><strong>Ville :</strong> {{ event.ville }}</p>{% endif %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        
+                                        {% if event.gratuit is not None or event.montant %}
+                                        <div class="mb-4">
+                                            <h6 class="text-primary mb-3 border-bottom pb-2">
+                                                <i class="bi bi-currency-dollar me-2"></i>Tarification
+                                            </h6>
+                                            <div class="ms-3">
+                                                {% if event.gratuit is True %}<p><strong>Gratuit :</strong> Oui</p>
+                                                {% elif event.gratuit is False %}<p><strong>Gratuit :</strong> Non</p>{% endif %}
+                                                {% if event.montant %}<p><strong>Montant :</strong> {{ event.montant }} {{ event.devise|default:"" }}</p>{% endif %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        {% if event.type_activite or event.langue or event.recurrent or event.periodicite %}
+                                        <div class="mb-4">
+                                            <h6 class="text-primary mb-3 border-bottom pb-2">
+                                                <i class="bi bi-info-circle me-2"></i>Détails de l'activité
+                                            </h6>
+                                            <div class="ms-3">
+                                                {% if event.type_activite %}<p><strong>Type d'activité :</strong> {{ event.type_activite }}</p>{% endif %}
+                                                {% if event.langue %}<p><strong>Langue(s) :</strong> {{ event.langue }}</p>{% endif %}
+                                                {% if event.recurrent is not None %}<p><strong>Récurrent :</strong> {% if event.recurrent %}Oui{% else %}Non{% endif %}</p>{% endif %}
+                                                {% if event.periodicite %}<p><strong>Périodicité :</strong> {{ event.periodicite }}</p>{% endif %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        
+                                        {% if event.status_publication or event.cta_link %}
+                                        <div class="mb-4">
+                                            <h6 class="text-primary mb-3 border-bottom pb-2">
+                                                <i class="bi bi-gear me-2"></i>Informations Complémentaires
+                                            </h6>
+                                            <div class="ms-3">
+                                                {% if event.status_publication %}<p><strong>Statut :</strong> {{ event.status_publication }}</p>{% endif %}
+                                                {% if event.cta_link %}<p><strong>Lien CTA :</strong> <a href="{{ event.cta_link }}" target="_blank" class="text-decoration-none">{{ event.cta_link|truncatechars:30 }}</a></p>{% endif %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                {% if event.description %}
+                                <div class="mb-4">
+                                    <h6 class="text-primary mb-3 border-bottom pb-2">
+                                        <i class="bi bi-card-text me-2"></i>Description
+                                    </h6>
+                                    <div class="ms-3">
+                                        <p class="mb-0">{{ event.description }}</p>
+                                    </div>
+                                </div>
+                                {% endif %}
+                              </div>
+                              <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                                {% if event.cta_link %}
+                                <a href="{{ event.cta_link }}" target="_blank" class="btn btn-primary">Visiter le site</a>
+                                {% endif %}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Table View -->
+                <div id="tableView" class="table-container" style="display: none;">
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Titre</th>
+                                    <th>Dates</th>
+                                    <th>Horaires</th>
+                                    <th>Lieu</th>
+                                    <th>Posts (J-X)</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for event in events %}
+                                    <tr>
+                                        <td class="fw-bold">{{ event.titre|default:"N/A" }}</td>
+                                        <td>
+                                            {% if event.date_debut %}
+                                                <div><small>Début: {{ event.date_debut|date:"d M Y H:i" }}</small></div>
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if event.horaires %}
+                                                {{ event.horaires|json_load_and_format|truncatechars:30 }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if event.lieu %}{{ event.lieu }}
+                                                {% if event.ville %}
+                                                <div><small class="text-muted">{{ event.ville }}</small></div>
+                                                {% endif %}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                             {% if event.publication_reminders %}
+                                                {% with reminders=event.publication_reminders|json_load_and_format|split:" | " %}
+                                                <span class="badge bg-warning" title="Configuration Enregistrée">
+                                                    {{ reminders|length }} rappel(s)
+                                                </span>
+                                                {% endwith %}
+                                            {% else %}
+                                                <span class="badge bg-secondary-subtle">Non planifié</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="d-flex gap-1">
+                                                <button class="btn btn-sm btn-warning" 
+                                                        data-bs-toggle="modal" 
+                                                        data-bs-target="#configurePostsModal" 
+                                                        data-event-id="{{ event.id }}"
+                                                        data-event-title="{{ event.titre|default:'Événement' }}"
+                                                        data-current-reminders="{{ event.publication_reminders|default:'[]' }}"
+                                                        title="Configurer le plan de publication">
+                                                    <i class="bi bi-gear"></i>
+                                                </button>
+                                                
+                                                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#eventModal{{ event.id }}" title="Voir détails">
+                                                    <i class="bi bi-eye"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            {% else %}
+                <!-- Empty State -->
+                <div class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    <h4>Aucun événement trouvé dans la base de données</h4>
+                    <p>Ce programme a été traité, mais aucun événement structuré n'a été enregistré.</p>
+                    <a href="{% url 'upload_program' %}" class="btn btn-primary">
+                        <i class="bi bi-arrow-left me-2"></i> Retour à la Liste des Programmes
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Configure Posts Modal -->
+<div class="modal fade" id="configurePostsModal" tabindex="-1" aria-labelledby="configurePostsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title" id="configurePostsModalLabel">
+                    <i class="bi bi-gear me-2"></i> Planification des Publications
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="configurePostsForm" method="post" action="{% url 'generate_event_plan' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="event_id" id="modal-event-id">
+                <input type="hidden" name="is_multi_day" id="modal-is-multi-day">
+                
+                <div class="modal-body">
+                    <div class="mb-3 p-3 bg-light rounded">
+                        <h5 id="modal-event-title" class="text-primary-dark mb-2"></h5>
+                        <div class="d-flex gap-3 text-sm">
+                            <span id="modal-event-dates" class="text-muted"></span>
+                            <span id="modal-event-type-badge" class="badge bg-info"></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Navigation par onglets -->
+                    <ul class="nav nav-tabs mb-4" id="publicationTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="before-tab" data-bs-toggle="tab" data-bs-target="#before" type="button" role="tab" aria-controls="before" aria-selected="true">
+                                <i class="bi bi-alarm me-1"></i> Avant l'activité
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation" id="during-tab-wrapper">
+                            <button class="nav-link" id="during-tab" data-bs-toggle="tab" data-bs-target="#during" type="button" role="tab" aria-controls="during" aria-selected="false">
+                                <i class="bi bi-calendar-event me-1"></i> Au cours de l'activité
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="after-tab" data-bs-toggle="tab" data-bs-target="#after" type="button" role="tab" aria-controls="after" aria-selected="false">
+                                <i class="bi bi-chat-quote me-1"></i> Après l'activité
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Contenu des onglets -->
+                    <div class="tab-content" id="publicationTabsContent">
+                        
+                        <!-- ========== ONGLET AVANT ========== -->
+                        <div class="tab-pane fade show active" id="before" role="tabpanel" aria-labelledby="before-tab">
+                            <p class="text-muted mb-3">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Sélectionnez les jours de rappel avant le début de l'événement.
+                            </p>
+                            
+                            <div class="border p-3 rounded bg-light mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <p class="mb-0 fw-bold">Jours de rappel (J-X) :</p>
+                                    <button type="button" class="btn btn-sm btn-outline-dark" id="selectAllRemindersBtn">
+                                        <i class="bi bi-check2-square me-1"></i> Tout sélectionner
+                                    </button>
+                                </div>
+
+                                <div class="row g-3" id="remindersContainer">
+                                    {% for days_before in "30,21,15,10,7,5,3,1"|split:"," %}
+                                    <div class="col-md-3 col-sm-4 col-6">
+                                        <input type="checkbox" class="btn-check reminder-checkbox" id="reminder-j{{ days_before }}" name="before_reminders" value="J-{{ days_before }}" autocomplete="off">
+                                        <label class="btn btn-outline-dark w-100" for="reminder-j{{ days_before }}">
+                                            <strong>J-{{ days_before }}</strong>
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                    
+                                    <div class="col-12 mt-3 custom-input-wrapper">
+                                        <p class="mb-2 fw-bold">Ajouter un rappel personnalisé :</p>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="input-group-text">J-</span>
+                                            <input type="number" class="form-control" id="customDaysInput" placeholder="Ex: 45" min="1" style="max-width: 150px;">
+                                            <button type="button" class="btn btn-outline-primary" id="addCustomDayBtn">
+                                                <i class="bi bi-plus-circle me-1"></i> Ajouter
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="before_publish_time" class="form-label fw-bold">
+                                    <i class="bi bi-clock me-1"></i> Heure de publication
+                                </label>
+                                <input type="time" class="form-control" id="before_publish_time" name="before_publish_time" value="09:00" required>
+                                <div class="form-text">L'heure à laquelle les posts seront publiés les jours sélectionnés.</div>
+                            </div>
+                        </div>
+
+                        <!-- ========== ONGLET AU COURS ========== -->
+                        <div class="tab-pane fade" id="during" role="tabpanel" aria-labelledby="during-tab">
+                            <div class="alert alert-info" id="single-day-notice" style="display: none;">
+                                <i class="bi bi-info-circle me-2"></i>
+                                Cette section n'est pas disponible pour les événements d'un seul jour.
+                            </div>
+                            
+                            <div id="during-content">
+                                <p class="text-muted mb-3">
+                                    Configurez les publications pendant la durée de l'événement.
+                                </p>
+                                
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Type de publication :</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="during_type" id="during_everyday" value="everyday" checked>
+                                        <label class="form-check-label" for="during_everyday">
+                                            Tous les jours de l'événement
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="during_type" id="during_first_last" value="first_last">
+                                        <label class="form-check-label" for="during_first_last">
+                                            Uniquement premier et dernier jour
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="during_type" id="during_first_only" value="first_only">
+                                        <label class="form-check-label" for="during_first_only">
+                                            Uniquement premier jour
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="during_posts_per_day" class="form-label fw-bold">
+                                            Publications par jour
+                                        </label>
+                                        <select class="form-select" id="during_posts_per_day" name="during_posts_per_day">
+                                            <option value="1">1</option>
+                                            <option value="2" selected>2</option>
+                                            <option value="3">3</option>
+                                            <option value="4">4</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Horaires de publication :</label>
+                                    <div id="during_times_container" class="d-flex flex-wrap gap-2">
+                                        <!-- Dynamiquement généré par JS -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ========== ONGLET APRÈS ========== -->
+                        <div class="tab-pane fade" id="after" role="tabpanel" aria-labelledby="after-tab">
+                            <p class="text-muted mb-3">
+                                Configurez les publications après la fin de l'événement.
+                            </p>
+                            
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <label for="after_days" class="form-label fw-bold">
+                                        Nombre de jours de publication
+                                    </label>
+                                    <select class="form-select" id="after_days" name="after_days">
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3" selected>3</option>
+                                        <option value="5">5</option>
+                                        <option value="7">7</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="after_posts_per_day" class="form-label fw-bold">
+                                        Publications par jour
+                                    </label>
+                                    <select class="form-select" id="after_posts_per_day" name="after_posts_per_day">
+                                        <option value="1">1</option>
+                                        <option value="2" selected>2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Horaires de publication :</label>
+                                <div id="after_times_container" class="d-flex flex-wrap gap-2">
+                                    <!-- Dynamiquement généré par JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-check-circle me-2"></i> Générer le Plan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // View switcher
+    const cardsViewBtn = document.getElementById('cardsViewBtn');
+    const tableViewBtn = document.getElementById('tableViewBtn');
+    const cardsView = document.getElementById('cardsView');
+    const tableView = document.getElementById('tableView');
+
+    cardsViewBtn.addEventListener('change', function() {
+        if (this.checked) {
+            cardsView.style.display = 'flex';
+            tableView.style.display = 'none';
+        }
+    });
+
+    tableViewBtn.addEventListener('change', function() {
+        if (this.checked) {
+            cardsView.style.display = 'none';
+            tableView.style.display = 'block';
+        }
+    });
+
+    // Search functionality
+    const searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        const eventCards = document.querySelectorAll('.event-card');
+        const tableRows = document.querySelectorAll('#tableView tbody tr');
+
+        // Filter cards
+        eventCards.forEach(card => {
+            const text = card.textContent.toLowerCase();
+            const parent = card.closest('.col-xl-3');
+            if (parent) {
+                parent.style.display = text.includes(searchTerm) ? 'block' : 'none';
+            }
+        });
+
+        // Filter table rows
+        tableRows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(searchTerm) ? 'table-row' : 'none';
+        });
+    });
+
+    // Modal configuration script (keeping the original functionality)
+    const configurePostsModal = document.getElementById('configurePostsModal');
+    const modalEventIdInput = document.getElementById('modal-event-id');
+    const modalIsMultiDay = document.getElementById('modal-is-multi-day');
+    const modalEventTitle = document.getElementById('modal-event-title');
+    const modalEventDates = document.getElementById('modal-event-dates');
+    const modalEventTypeBadge = document.getElementById('modal-event-type-badge');
+    const selectAllBtn = document.getElementById('selectAllRemindersBtn');
+    const customDaysInput = document.getElementById('customDaysInput');
+    const addCustomDayBtn = document.getElementById('addCustomDayBtn');
+    const remindersContainer = document.getElementById('remindersContainer');
+    
+    // Elements for During tab visibility
+    const duringTabWrapper = document.getElementById('during-tab-wrapper');
+    const duringContent = document.getElementById('during-content');
+    const singleDayNotice = document.getElementById('single-day-notice');
+    
+    // Time containers
+    const duringPostsPerDay = document.getElementById('during_posts_per_day');
+    const duringTimesContainer = document.getElementById('during_times_container');
+    const afterPostsPerDay = document.getElementById('after_posts_per_day');
+    const afterTimesContainer = document.getElementById('after_times_container');
+    
+    // Function to generate time input fields
+    function generateTimeFields(container, count, nameAttr, defaultTimes = []) {
+        container.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+            const timeInput = document.createElement('input');
+            timeInput.type = 'time';
+            timeInput.className = 'form-control';
+            timeInput.name = nameAttr;
+            timeInput.required = true;
+            timeInput.value = defaultTimes[i] || (i === 0 ? '09:00' : i === 1 ? '14:00' : i === 2 ? '16:00' : '18:00');
+            container.appendChild(timeInput);
+        }
+    }
+    
+    // Initialize time fields
+    generateTimeFields(duringTimesContainer, 2, 'during_times[]');
+    generateTimeFields(afterTimesContainer, 2, 'after_times[]', ['14:00', '15:00']);
+    
+    // Update time fields when number of posts changes
+    duringPostsPerDay.addEventListener('change', function() {
+        generateTimeFields(duringTimesContainer, parseInt(this.value), 'during_times[]');
+    });
+    
+    afterPostsPerDay.addEventListener('change', function() {
+        generateTimeFields(afterTimesContainer, parseInt(this.value), 'after_times[]', ['14:00', '15:00']);
+    });
+    
+    // Get current reminder checkboxes
+    const getReminderCheckboxes = () => document.querySelectorAll('#remindersContainer .reminder-checkbox');
+    
+    // Select all reminders button
+    selectAllBtn.addEventListener('click', function() {
+        const reminderCheckboxes = getReminderCheckboxes();
+        const allChecked = Array.from(reminderCheckboxes).every(cb => cb.checked);
+        reminderCheckboxes.forEach(cb => {
+            cb.checked = !allChecked;
+        });
+        this.innerHTML = allChecked 
+            ? '<i class="bi bi-check2-square me-1"></i> Tout sélectionner' 
+            : '<i class="bi bi-x-square me-1"></i> Tout désélectionner';
+    });
+    
+    // Add custom reminder day
+    addCustomDayBtn.addEventListener('click', function() {
+        const days = parseInt(customDaysInput.value);
+        
+        if (isNaN(days) || days <= 0) {
+            alert('Veuillez entrer un nombre de jours valide (entier positif).');
+            return;
+        }
+
+        const reminderValue = `J-${days}`;
+        const reminderCheckboxes = getReminderCheckboxes();
+        
+        if (Array.from(reminderCheckboxes).some(cb => cb.value === reminderValue)) {
+            const existingCb = document.querySelector(`input[value="${reminderValue}"]`);
+            if(existingCb) {
+                existingCb.checked = true;
+                alert(`Le rappel ${reminderValue} est déjà présent et a été sélectionné.`);
+            }
+            customDaysInput.value = '';
+            return;
+        }
+        
+        const newCol = document.createElement('div');
+        newCol.className = 'col-md-3 col-sm-4 col-6 custom-reminder';
+        const newId = `reminder-${reminderValue.toLowerCase()}`;
+        
+        newCol.innerHTML = `
+            <input type="checkbox" class="btn-check reminder-checkbox" id="${newId}" name="before_reminders" value="${reminderValue}" autocomplete="off" checked>
+            <label class="btn btn-outline-dark w-100" for="${newId}">
+                <strong>${reminderValue}</strong>
+            </label>
+        `;
+
+        const customInputWrapper = remindersContainer.querySelector('.custom-input-wrapper');
+        if (customInputWrapper) {
+            remindersContainer.insertBefore(newCol, customInputWrapper);
+        } else {
+            remindersContainer.appendChild(newCol);
+        }
+
+        customDaysInput.value = '';
+    });
+    
+    // Modal open event - Configure based on event type
+    configurePostsModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        const eventId = button.getAttribute('data-event-id');
+        const eventTitle = button.getAttribute('data-event-title');
+        const eventStartDate = button.getAttribute('data-event-start-date');
+        const eventEndDate = button.getAttribute('data-event-end-date');
+        
+        // Set event ID
+        modalEventIdInput.value = eventId;
+        modalEventTitle.textContent = eventTitle;
+        
+        // Determine if event is multi-day
+        let isMultiDay = false;
+        if (eventStartDate && eventEndDate) {
+            const startDate = new Date(eventStartDate);
+            const endDate = new Date(eventEndDate);
+            const startDay = startDate.toISOString().split('T')[0];
+            const endDay = endDate.toISOString().split('T')[0];
+            isMultiDay = startDay !== endDay;
+        }
+        
+        modalIsMultiDay.value = isMultiDay ? '1' : '0';
+        
+        // Show/Hide "During" tab based on event type
+        if (isMultiDay) {
+            duringTabWrapper.style.display = 'block';
+            duringContent.style.display = 'block';
+            singleDayNotice.style.display = 'none';
+        } else {
+            duringTabWrapper.style.display = 'none';
+            duringContent.style.display = 'none';
+            singleDayNotice.style.display = 'block';
+            
+            // Auto-switch to "Before" tab if "During" was active
+            const duringTab = document.getElementById('during-tab');
+            if (duringTab.classList.contains('active')) {
+                document.getElementById('before-tab').click();
+            }
+        }
+        
+        // Reset custom reminders
+        document.querySelectorAll('#remindersContainer .custom-reminder').forEach(el => el.remove());
+        
+        // Reset all checkboxes
+        getReminderCheckboxes().forEach(cb => {
+            cb.checked = false;
+        });
+        
+        // Update select all button text
+        selectAllBtn.innerHTML = '<i class="bi bi-check2-square me-1"></i> Tout sélectionner';
+    });
+});
+</script>
+{% endblock %}

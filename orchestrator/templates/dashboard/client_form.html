@@ -1,0 +1,336 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}{% if client %}Modifier{% else %}Nouveau{% endif %} Client{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <div class="page-title">
+        <h1>{% if client %}Modifier le client{% else %}Nouveau Client{% endif %}</h1>
+        <p>{% if client %}Modifiez les informations et les agents associés{% else %}Créez un nouveau client et
+            associez-lui des agents{% endif %}</p>
+    </div>
+    <a href="{% url 'clients' %}" class="btn btn-secondary">
+        <i data-lucide="arrow-left" style="width: 18px; height: 18px;"></i>
+        Retour
+    </a>
+</div>
+
+<form method="post" id="clientForm">
+    {% csrf_token %}
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+        <!-- Left Column: Client Info -->
+        <div class="card fade-in" style="animation-delay: 0.1s;">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i data-lucide="building-2" style="width: 20px; height: 20px;"></i>
+                    Informations du client
+                </h3>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Nom de l'entreprise *</label>
+                <input type="text" name="name" class="form-input" placeholder="Ex: Ma Super Entreprise"
+                    value="{{ client.name|default:'' }}" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Slug (identifiant URL)</label>
+                <input type="text" name="slug" class="form-input" placeholder="ma-super-entreprise"
+                    value="{{ client.slug|default:'' }}">
+                <small style="color: var(--text-muted); font-size: 0.8rem;">Laissez vide pour générer
+                    automatiquement</small>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea name="description" class="form-textarea" rows="4"
+                    placeholder="Description de l'entreprise...">{{ client.description|default:'' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="checkbox" name="is_active" {% if client.is_active or not client %}checked{% endif %}
+                        style="width: 18px; height: 18px; accent-color: var(--primary);">
+                    Client actif
+                </label>
+            </div>
+        </div>
+
+        <!-- Right Column: Social Accounts -->
+        <div class="card fade-in" style="animation-delay: 0.2s;">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i data-lucide="share-2" style="width: 20px; height: 20px;"></i>
+                    Comptes Sociaux
+                </h3>
+                <button type="button" class="btn btn-secondary" style="padding: 0.5rem 1rem;"
+                    onclick="addSocialAccount()">
+                    <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+                    Ajouter
+                </button>
+            </div>
+
+            <div id="socialAccountsContainer">
+                {% if client %}
+                {% for account in client.social_accounts.all %}
+                <div class="social-account-item" data-index="{{ forloop.counter0 }}">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <strong style="display: flex; align-items: center; gap: 0.5rem;">
+                            <div class="platform-icon platform-{{ account.platform }}">
+                                {% if account.platform == 'facebook' %}
+                                <i data-lucide="facebook" style="width: 14px; height: 14px;"></i>
+                                {% elif account.platform == 'instagram' %}
+                                <i data-lucide="instagram" style="width: 14px; height: 14px;"></i>
+                                {% endif %}
+                            </div>
+                            {{ account.name }}
+                        </strong>
+                        <button type="button" class="btn btn-danger" style="padding: 0.25rem 0.5rem;"
+                            onclick="removeSocialAccount(this)">
+                            <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                        </button>
+                    </div>
+                    <input type="hidden" name="account_id[]" value="{{ account.id }}">
+                    <input type="hidden" name="account_platform[]" value="{{ account.platform }}">
+                    <input type="hidden" name="account_name[]" value="{{ account.name }}">
+                    <input type="hidden" name="account_page_id[]" value="{{ account.page_id }}">
+                    <input type="hidden" name="account_token[]" value="{{ account.access_token }}">
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+
+            <div id="noAccountsMessage"
+                style="text-align: center; padding: 2rem; color: var(--text-muted); {% if client.social_accounts.count > 0 %}display: none;{% endif %}">
+                <i data-lucide="link" style="width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.3;"></i>
+                <p>Aucun compte social associé</p>
+                <p style="font-size: 0.85rem;">Cliquez sur "Ajouter" pour connecter un compte</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Agents Configuration -->
+    <div class="card fade-in" style="animation-delay: 0.3s; margin-top: 2rem;">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i data-lucide="bot" style="width: 20px; height: 20px;"></i>
+                Agents à activer
+            </h3>
+        </div>
+
+        <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+            Sélectionnez les agents que vous souhaitez activer pour ce client
+        </p>
+
+        <div class="agent-grid">
+            <div class="agent-card" data-agent="facebook_messenger" onclick="toggleAgent(this)">
+                <div class="agent-card-header">
+                    <div class="platform-icon platform-facebook">
+                        <i data-lucide="facebook" style="width: 16px; height: 16px;"></i>
+                    </div>
+                    <span class="agent-card-title">Facebook Messenger</span>
+                </div>
+                <p class="agent-card-desc">Récupère les messages Messenger de vos pages Facebook</p>
+                <input type="hidden" name="agents[]" value="" class="agent-input">
+            </div>
+
+            <div class="agent-card" data-agent="instagram_dm" onclick="toggleAgent(this)">
+                <div class="agent-card-header">
+                    <div class="platform-icon platform-instagram">
+                        <i data-lucide="instagram" style="width: 16px; height: 16px;"></i>
+                    </div>
+                    <span class="agent-card-title">Instagram DM</span>
+                </div>
+                <p class="agent-card-desc">Récupère les messages directs Instagram</p>
+                <input type="hidden" name="agents[]" value="" class="agent-input">
+            </div>
+
+            <div class="agent-card" data-agent="lead_extractor" onclick="toggleAgent(this)">
+                <div class="agent-card-header">
+                    <div class="stat-icon success" style="width: 32px; height: 32px;">
+                        <i data-lucide="user-search" style="width: 16px; height: 16px;"></i>
+                    </div>
+                    <span class="agent-card-title">Extracteur de Leads</span>
+                </div>
+                <p class="agent-card-desc">Extrait automatiquement les informations de contact</p>
+                <input type="hidden" name="agents[]" value="" class="agent-input">
+            </div>
+
+            <div class="agent-card" data-agent="crm_sender" onclick="toggleAgent(this)">
+                <div class="agent-card-header">
+                    <div class="stat-icon warning" style="width: 32px; height: 32px;">
+                        <i data-lucide="send" style="width: 16px; height: 16px;"></i>
+                    </div>
+                    <span class="agent-card-title">Envoi CRM</span>
+                </div>
+                <p class="agent-card-desc">Envoie les leads vers votre système CRM</p>
+                <input type="hidden" name="agents[]" value="" class="agent-input">
+            </div>
+        </div>
+    </div>
+
+    <!-- Submit -->
+    <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 2rem;" class="fade-in"
+        style="animation-delay: 0.4s;">
+        <a href="{% url 'clients' %}" class="btn btn-secondary">Annuler</a>
+        <button type="submit" class="btn btn-primary">
+            <i data-lucide="save" style="width: 18px; height: 18px;"></i>
+            {% if client %}Enregistrer{% else %}Créer le client{% endif %}
+        </button>
+    </div>
+</form>
+
+<!-- Modal: Add Social Account -->
+<div class="modal-overlay" id="addAccountModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Ajouter un compte social</h3>
+            <button type="button" class="modal-close" onclick="closeModal()">
+                <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Plateforme *</label>
+                <select id="modalPlatform" class="form-select">
+                    <option value="">Sélectionnez une plateforme</option>
+                    <option value="facebook">Facebook</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="tiktok">TikTok</option>
+                    <option value="linkedin">LinkedIn</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Nom du compte *</label>
+                <input type="text" id="modalName" class="form-input" placeholder="Ex: Page Facebook Principale">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Page ID *</label>
+                <input type="text" id="modalPageId" class="form-input" placeholder="Ex: 123456789">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Access Token *</label>
+                <textarea id="modalToken" class="form-textarea" rows="3"
+                    placeholder="Collez votre token d'accès ici..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">Annuler</button>
+            <button type="button" class="btn btn-primary" onclick="confirmAddAccount()">
+                <i data-lucide="plus" style="width: 18px; height: 18px;"></i>
+                Ajouter
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let accountIndex = {% if client %}{ { client.social_accounts.count } } {% else %} 0{% endif %};
+    function toggleAgent(card) {
+        card.classList.toggle('selected');
+        const input = card.querySelector('.agent-input');
+        const agentKey = card.dataset.agent;
+        input.value = card.classList.contains('selected') ? agentKey : '';
+        lucide.createIcons();
+    }
+
+    function addSocialAccount() {
+        document.getElementById('addAccountModal').classList.add('active');
+        lucide.createIcons();
+    }
+
+    function closeModal() {
+        document.getElementById('addAccountModal').classList.remove('active');
+        // Reset fields
+        document.getElementById('modalPlatform').value = '';
+        document.getElementById('modalName').value = '';
+        document.getElementById('modalPageId').value = '';
+        document.getElementById('modalToken').value = '';
+    }
+
+    function confirmAddAccount() {
+        const platform = document.getElementById('modalPlatform').value;
+        const name = document.getElementById('modalName').value;
+        const pageId = document.getElementById('modalPageId').value;
+        const token = document.getElementById('modalToken').value;
+
+        if (!platform || !name || !pageId || !token) {
+            alert('Veuillez remplir tous les champs');
+            return;
+        }
+
+        const container = document.getElementById('socialAccountsContainer');
+        const noMessage = document.getElementById('noAccountsMessage');
+        noMessage.style.display = 'none';
+
+        const platformIcons = {
+            facebook: 'facebook',
+            instagram: 'instagram',
+            tiktok: 'video',
+            linkedin: 'linkedin'
+        };
+
+        const html = `
+            <div class="social-account-item" data-index="${accountIndex}" style="background: var(--bg-glass); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem; border: 1px solid var(--border-color);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <strong style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div class="platform-icon platform-${platform}">
+                            <i data-lucide="${platformIcons[platform]}" style="width: 14px; height: 14px;"></i>
+                        </div>
+                        ${name}
+                    </strong>
+                    <button type="button" class="btn btn-danger" style="padding: 0.25rem 0.5rem;" onclick="removeSocialAccount(this)">
+                        <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                    </button>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">ID: ${pageId}</div>
+                <input type="hidden" name="account_id[]" value="">
+                <input type="hidden" name="account_platform[]" value="${platform}">
+                <input type="hidden" name="account_name[]" value="${name}">
+                <input type="hidden" name="account_page_id[]" value="${pageId}">
+                <input type="hidden" name="account_token[]" value="${token}">
+            </div>
+        `;
+
+        container.insertAdjacentHTML('beforeend', html);
+        accountIndex++;
+        closeModal();
+        lucide.createIcons();
+    }
+
+    function removeSocialAccount(btn) {
+        const item = btn.closest('.social-account-item');
+        item.remove();
+
+        const container = document.getElementById('socialAccountsContainer');
+        if (container.children.length === 0) {
+            document.getElementById('noAccountsMessage').style.display = 'block';
+        }
+    }
+
+    // Auto-generate slug from name
+    document.querySelector('input[name="name"]').addEventListener('input', function (e) {
+        const slugField = document.querySelector('input[name="slug"]');
+        if (!slugField.value || slugField.dataset.autoGenerated) {
+            slugField.value = e.target.value
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/(^-|-$)/g, '');
+            slugField.dataset.autoGenerated = 'true';
+        }
+    });
+
+    document.querySelector('input[name="slug"]').addEventListener('focus', function () {
+        this.dataset.autoGenerated = '';
+    });
+
+    lucide.createIcons();
+</script>
+{% endblock %}

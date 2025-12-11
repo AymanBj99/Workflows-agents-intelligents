@@ -1,0 +1,333 @@
+{% extends 'facebook_agent/base.html' %} 
+{% load static %}
+{% load page_extras %}
+
+{% block title %}Global Inscriptions Dashboard{% endblock %}
+
+{% block content %}
+<style>
+    /* Your existing styles are correct and will remain unchanged */
+    .inscriptions-container { padding: 0.5rem 0; }
+    .page-header { background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%); border-radius: 20px; padding: 2.5rem; margin-bottom: 2.5rem; color: white; position: relative; overflow: hidden; }
+    .page-header h1 { font-weight: 700; font-size: 2rem; margin: 0; position: relative; z-index: 2; text-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 0.75rem; }
+    .stats-card { background: var(--card-white); border-radius: 16px; box-shadow: 0 8px 30px var(--shadow-light); border: 1px solid rgba(74, 155, 126, 0.1); transition: all 0.3s; position: relative; overflow: hidden; height: 100%; }
+    .stats-card:hover { transform: translateY(-5px); box-shadow: 0 12px 40px rgba(74, 155, 126, 0.2); }
+    .stats-card-body { padding: 2rem; }
+    .stats-card-value { font-size: 2.5rem; font-weight: 800; }
+    .filters-card { background: var(--card-white); border-radius: 16px; box-shadow: 0 8px 30px var(--shadow-light); margin-bottom: 2rem; }
+    .table-container { background: var(--card-white); border-radius: 16px; box-shadow: 0 4px 20px var(--shadow-light); margin-top: 2rem; overflow: hidden; }
+    .table-header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border-light); }
+    .table-title { font-size: 1.25rem; font-weight: 700; }
+    .table thead th { background: rgba(74, 155, 126, 0.05); color: var(--text-dark); font-weight: 600; border: none; padding: 1rem 1.5rem; }
+    .table tbody td { padding: 1.25rem 1.5rem; border-top: 1px solid var(--border-light); vertical-align: middle; }
+    .table tbody tr:hover { background: rgba(74, 155, 126, 0.02); }
+</style>
+
+<div class="inscriptions-container">
+    <div class="row justify-content-center">
+        <div class="col-lg-12">
+            <div class="page-header">
+                <h1><i class="bi bi-people-fill"></i> Tableau de bord des Inscriptions</h1>
+            </div>
+
+            <div class="metrics-section row">
+                <div class="col-md-4 mb-4">
+                    <div class="card stats-card">
+                        <div class="stats-card-body">
+                            <h6 class="text-muted">Total des Inscriptions</h6>
+                            <div class="stats-card-value">{{ global_stats.total_inscriptions }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card stats-card">
+                        <div class="stats-card-body">
+                            <h6 class="text-muted">Participants (Présents)</h6>
+                            <div class="stats-card-value">{{ global_stats.present_count }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card stats-card">
+                        <div class="stats-card-body">
+                            <h6 class="text-muted">Inscriptions Payées</h6>
+                            <div class="stats-card-value">{{ global_stats.paid_count }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card filters-card">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap align-items-end gap-3">
+                        <div class="flex-grow-1">
+                            <label for="programFilter" class="form-label">Programme:</label>
+                            <select id="programFilter" class="form-select">
+                                <option value="all" selected>Tous les Programmes</option>
+                                {% for program in programs %}
+                                    <option value="{{ program.pk }}">{{ program.file_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="flex-grow-1">
+                            <label for="eventFilter" class="form-label">Événement:</label>
+                            <select id="eventFilter" class="form-select">
+                                <option value="all" selected>Tous les Événements</option>
+                                {% for event in events %}
+                                    <option value="{{ event.pk }}" data-program-pk="{{ event.uploaded_program.pk }}">{{ event.titre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-primary" id="exportPdfBtn"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+                            <button type="button" class="btn btn-primary" id="exportBadgesBtn"><i class="bi bi-person-badge"></i> Badges</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h2 class="table-title"><i class="bi bi-table"></i> Liste Détaillée des Inscrits</h2>
+                </div>
+                {% if inscriptions %}
+                <div class="table-responsive">
+                    <table class="table align-middle" id="inscriptionTable">
+                        <thead>
+                            <tr>
+                                <th>Programme / Événement</th>
+                                <th>Nom Complet</th>
+                                <th>Contact</th>
+                                <th>Date Inscription</th>
+                                <th class="text-center">Présent</th>
+                                <th class="text-center">Payé</th>
+                                {% if page and not page|is_viewer:request.user %}
+                                <th class="text-center">Actions</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inscription in inscriptions %}
+                            <tr class="inscription-row" data-program-pk="{{ inscription.event.uploaded_program.pk }}" data-event-pk="{{ inscription.event.pk }}">
+                                <td>
+                                    <strong>{{ inscription.event.titre|truncatechars:30 }}</strong><br>
+                                    <small class="text-muted">{{ inscription.event.uploaded_program.file_name|truncatechars:30 }}</small>
+                                </td>
+                                <td>{{ inscription.full_name }}</td>
+                                <td>
+                                    {{ inscription.email|default:"-" }}<br>
+                                    <small class="text-muted">{{ inscription.phone_number|default:"" }}</small>
+                                </td>
+                                <td>{{ inscription.inscription_date|date:"d M Y, H:i" }}</td>
+                                <td class="text-center status-present">
+                                    <span class="badge {% if inscription.present %}bg-success{% else %}bg-secondary{% endif %}">{% if inscription.present %}Oui{% else %}Non{% endif %}</span>
+                                </td>
+                                <td class="text-center status-paid">
+                                    <span class="badge {% if inscription.paid %}bg-success{% else %}bg-warning text-dark{% endif %}">{% if inscription.paid %}Oui{% else %}Non{% endif %}</span>
+                                </td>
+                                {% if page and not page|is_viewer:request.user %}
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-outline-success" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#statusModal"
+                                            data-full-name="{{ inscription.full_name }}"
+                                            data-inscription-pk="{{ inscription.pk }}"
+                                            data-is-present="{{ inscription.present|lower }}"
+                                            data-is-paid="{{ inscription.paid|lower }}"
+                                            title="Modifier le statut">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-5 text-center">
+                    <p class="text-muted">Aucune inscription trouvée.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if page and not page|is_viewer:request.user %}
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i> Mettre à jour le Statut</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modalInscriptionPk">
+                <p>Modification pour: <strong id="modalFullName"></strong></p>
+                <div class="mb-3">
+                    <label for="modalPresentStatus" class="form-label">Présence:</label>
+                    <select id="modalPresentStatus" class="form-select">
+                        <option value="true">Présent</option>
+                        <option value="false">Absent</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="modalPaidStatus" class="form-label">Paiement:</label>
+                    <select id="modalPaidStatus" class="form-select">
+                        <option value="true">Payé</option>
+                        <option value="false">Non Payé</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary" id="saveStatusBtn">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const programFilter = document.getElementById('programFilter');
+    const eventFilter = document.getElementById('eventFilter');
+    const allEventOptions = Array.from(document.querySelectorAll('#eventFilter option'));
+    const inscriptionRows = document.querySelectorAll('#inscriptionTable tbody tr');
+    const exportPdfBtn = document.getElementById('exportPdfBtn');
+    const exportBadgesBtn = document.getElementById('exportBadgesBtn');
+
+    function updateEventOptions() {
+        const selectedProgramPk = programFilter.value;
+        let hasVisibleOptions = false;
+
+        allEventOptions.forEach(option => {
+            if (option.value === 'all') return;
+            const programPk = option.getAttribute('data-program-pk');
+            const shouldBeVisible = (selectedProgramPk === 'all' || programPk === selectedProgramPk);
+            option.style.display = shouldBeVisible ? '' : 'none';
+            if (shouldBeVisible) hasVisibleOptions = true;
+        });
+
+        if (!hasVisibleOptions && selectedProgramPk !== 'all') {
+            eventFilter.value = 'all';
+        }
+    }
+
+    function filterTableRows() {
+        const selectedProgramPk = programFilter.value;
+        const selectedEventPk = eventFilter.value;
+
+        inscriptionRows.forEach(row => {
+            const rowProgramPk = row.getAttribute('data-program-pk');
+            const rowEventPk = row.getAttribute('data-event-pk');
+            
+            const programMatch = (selectedProgramPk === 'all' || rowProgramPk === selectedProgramPk);
+            const eventMatch = (selectedEventPk === 'all' || rowEventPk === selectedEventPk);
+
+            row.style.display = (programMatch && eventMatch) ? '' : 'none';
+        });
+    }
+
+    programFilter.addEventListener('change', () => {
+        updateEventOptions();
+        eventFilter.value = 'all'; // Reset event filter when program changes
+        filterTableRows();
+    });
+
+    eventFilter.addEventListener('change', filterTableRows);
+
+    // Export buttons logic
+    function handleExport(baseUrl) {
+        const eventId = eventFilter.value;
+        if (eventId === 'all') {
+            alert("Veuillez sélectionner un événement spécifique pour l'exportation.");
+            return;
+        }
+        const exportUrl = `${baseUrl}?event_pk=${eventId}`;
+        window.open(exportUrl, '_blank');
+    }
+
+    exportPdfBtn.addEventListener('click', () => handleExport("{% url 'export_inscriptions_pdf' %}"));
+    exportBadgesBtn.addEventListener('click', () => handleExport("{% url 'export_badges_zip' %}"));
+    
+    // --- CSRF Token Helper ---
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Modal logic for non-viewers
+    {% if page and not page|is_viewer:request.user %}
+    const statusModal = new bootstrap.Modal(document.getElementById('statusModal'));
+    const saveStatusBtn = document.getElementById('saveStatusBtn');
+
+    document.getElementById('statusModal').addEventListener('show.bs.modal', function(event) {
+        const button = event.relatedTarget;
+        document.getElementById('modalFullName').textContent = button.dataset.fullName;
+        document.getElementById('modalInscriptionPk').value = button.dataset.inscriptionPk;
+        document.getElementById('modalPresentStatus').value = button.dataset.isPresent;
+        document.getElementById('modalPaidStatus').value = button.dataset.isPaid;
+    });
+
+    saveStatusBtn.addEventListener('click', function() {
+        const pk = document.getElementById('modalInscriptionPk').value;
+        const present = document.getElementById('modalPresentStatus').value === 'true';
+        const paid = document.getElementById('modalPaidStatus').value === 'true';
+
+        // Update 'present' status
+        updateStatus(pk, 'present', present);
+        // Update 'paid' status
+        updateStatus(pk, 'paid', paid);
+
+        statusModal.hide();
+    });
+    
+    function updateStatus(pk, field, value) {
+        const url = `/facebook/api/inscriptions/${pk}/update_status/`;
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ field: field, value: value })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Find the row and update its UI
+                const row = document.querySelector(`tr[data-inscription-pk="${pk}"]`);
+                if(row) {
+                    const badgeCell = row.querySelector(`.status-${field}`);
+                    if (field === 'present') {
+                       badgeCell.innerHTML = `<span class="badge ${value ? 'bg-success' : 'bg-secondary'}">${value ? 'Oui' : 'Non'}</span>`;
+                    } else { // paid
+                       badgeCell.innerHTML = `<span class="badge ${value ? 'bg-success' : 'bg-warning text-dark'}">${value ? 'Oui' : 'Non'}</span>`;
+                    }
+                }
+            } else {
+                console.error('Update failed:', data.error);
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+    {% endif %}
+
+    // Initial filter setup
+    updateEventOptions();
+    filterTableRows();
+});
+</script>
+{% endblock %}

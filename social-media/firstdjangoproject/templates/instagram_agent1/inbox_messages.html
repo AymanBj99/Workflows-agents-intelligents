@@ -1,0 +1,41 @@
+{% extends 'instagram_agent/base.html' %}
+
+{% block title %}Boîte de Réception - Agent Instagram{% endblock %}
+
+{% block content %}
+<h1 class="h2 mb-4">Boîte de Réception (Messages Directs)</h1>
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Auteur</th>
+                        <th>Dernier Message</th>
+                        <th>Date</th>
+                        <th>Sentiment</th>
+                        <th>Intention</th>
+                        <th>Urgence</th>
+                        <th>Répondu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for msg in messages_list %}
+                    <tr>
+                        <td>{{ msg.sender_name }}</td>
+                        <td>{{ msg.message|truncatechars:150 }}</td>
+                        <td>{{ msg.created_at|date:"d/m/Y H:i" }}</td>
+                        <td><span class="badge bg-secondary">{{ msg.get_sentiment_display }}</span></td>
+                        <td><span class="badge bg-primary">{{ msg.get_intent_display }}</span></td>
+                        <td><span class="badge bg-warning">{{ msg.get_urgency_display }}</span></td>
+                        <td>{% if msg.responded %}<i class="fas fa-check-circle text-success"></i>{% else %}<i class="fas fa-times-circle text-danger"></i>{% endif %}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center">Aucun message à afficher.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

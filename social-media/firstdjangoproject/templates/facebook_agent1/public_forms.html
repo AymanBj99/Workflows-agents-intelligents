@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contactez-nous</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-green: #4a9b7e;
+            --light-green: #6bb59c;
+            --dark-green: #3a7d63;
+            --accent-gold: #c8a882;
+            --light-gold: #d4b894;
+            --background: #fafbfc;
+            --card-white: #ffffff;
+            --text-dark: #2d3748;
+            --text-muted: #718096;
+            --border-light: #e2e8f0;
+            --shadow-light: rgba(0, 0, 0, 0.05);
+            --shadow-medium: rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--background);
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-dark);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Green Arabic Motifs Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 15% 25%, rgba(74, 155, 126, 0.08) 0%, transparent 60%),
+                radial-gradient(circle at 85% 15%, rgba(74, 155, 126, 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 45% 85%, rgba(74, 155, 126, 0.05) 0%, transparent 55%);
+            z-index: -2;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%234a9b7e' fill-opacity='0.03'%3E%3Cpath d='M40 40c0-22.091 17.909-40 40-40v80c-22.091 0-40-17.909-40-40zM0 40c0 22.091 17.909 40 40 40V0C17.909 0 0 17.909 0 40z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%234a9b7e' fill-opacity='0.02'%3E%3Cpath d='M30 30l30-30v60l-30-30zM0 30l30 30V0L0 30z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            background-position: 0 0, 40px 40px;
+            z-index: -1;
+        }
+
+        .form-container { 
+            max-width: 800px; 
+            margin: 2.5rem auto; 
+            padding: 0 1.5rem;
+        }
+
+        /* Page Header */
+        .page-header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .page-header h1 {
+            font-weight: 700;
+            font-size: 2.5rem;
+            color: var(--text-dark);
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .page-header p {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .page-header::after {
+            content: '';
+            position: absolute;
+            bottom: -1.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+            border-radius: 2px;
+        }
+
+        /* Cards */
+        .card { 
+            background: var(--card-white);
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px var(--shadow-light);
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--shadow-medium);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 60px;
+            height: 60px;
+            background: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23c8a882' fill-opacity='0.05'%3E%3Cpath d='M10 10c0-5.523 4.477-10 10-10v20c-5.523 0-10-4.477-10-10z'/%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, rgba(74, 155, 126, 0.05) 0%, rgba(200, 168, 130, 0.05) 100%);
+            border-bottom: 1px solid var(--border-light);
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .card-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 1.5rem;
+            right: 1.5rem;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+        }
+
+        .card-title {
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .card-title i {
+            margin-right: 0.75rem;
+            font-size: 1.5rem;
+            color: var(--primary-green);
+        }
+
+        .card-body {
+            padding: 2rem;
+        }
+
+        /* Form Controls */
+        .form-control, .form-select {
+            border: 2px solid var(--border-light);
+            border-radius: 10px;
+            padding: 0.875rem 1rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.8);
+            color: var(--text-dark);
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-green);
+            box-shadow: 0 0 0 3px rgba(74, 155, 126, 0.1);
+            background: white;
+        }
+
+        .form-label {
+            font-weight: 500;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+            border: none;
+            padding: 0.875rem 1.5rem;
+            font-weight: 600;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(74, 155, 126, 0.3);
+            font-size: 0.95rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(74, 155, 126, 0.4);
+        }
+
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Alerts */
+        .alert {
+            border: none;
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px var(--shadow-light);
+            backdrop-filter: blur(10px);
+        }
+
+        .alert-success {
+            background: rgba(74, 155, 126, 0.1);
+            color: var(--dark-green);
+            border-left: 4px solid var(--primary-green);
+        }
+
+        .alert-warning {
+            background: rgba(200, 168, 130, 0.1);
+            color: #8b6914;
+            border-left: 4px solid var(--accent-gold);
+        }
+
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #b91c1c;
+            border-left: 4px solid #ef4444;
+        }
+
+        .alert-info {
+            background: rgba(74, 155, 126, 0.1);
+            color: var(--dark-green);
+            border-left: 4px solid var(--primary-green);
+        }
+
+        /* Form Sections */
+        .form-section {
+            background: rgba(248, 255, 254, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-light);
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 3px;
+            background: linear-gradient(180deg, var(--accent-gold), var(--light-gold));
+            border-radius: 2px 0 0 2px;
+        }
+
+        /* Loading States */
+        .btn-loading {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .form-container {
+                margin: 1.5rem auto;
+                padding: 0 1rem;
+            }
+
+            .page-header h1 {
+                font-size: 2rem;
+            }
+
+            .card-body {
+                padding: 1.5rem;
+            }
+
+            .card-header {
+                padding: 1rem 1.5rem;
+            }
+
+            .form-section {
+                padding: 1rem;
+            }
+        }
+
+        /* Form Animation */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            animation: slideInUp 0.6s ease-out;
+        }
+
+        .card:nth-child(2) { animation-delay: 0.1s; }
+        .card:nth-child(3) { animation-delay: 0.2s; }
+        .card:nth-child(4) { animation-delay: 0.3s; }
+
+        /* Rating Stars Visual Enhancement */
+        .rating-option {
+            background: rgba(74, 155, 126, 0.05);
+            border: 1px solid rgba(74, 155, 126, 0.1);
+            border-radius: 8px;
+            padding: 0.5rem;
+            margin: 0.25rem 0;
+        }
+
+        /* Input Focus Enhancement */
+        .form-control:focus,
+        .form-select:focus {
+            outline: 2px solid var(--primary-green);
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="form-container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1><i class="bi bi-envelope-heart me-3" style="color: var(--primary-green);"></i>Contactez-nous</h1>
+        <p>Nous sommes là pour vous aider. Choisissez le type de demande qui correspond le mieux à vos besoins.</p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert {% if message.tags %}alert-{{ message.tags }}{% else %}alert-info{% endif %} alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>{{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- AFFICHAGE CONDITIONNEL DU FORMULAIRE DE RENDEZ-VOUS -->
+    {% if form_to_show == 'appointment' or form_to_show == 'all' %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">
+                <i class="bi bi-calendar-check"></i>
+                Demande de Rendez-vous
+            </h2>
+        </div>
+        <div class="card-body">
+            <p class="text-muted mb-4">
+                Planifiez un rendez-vous personnalisé selon vos disponibilités. Nous vous contacterons pour confirmer votre créneau.
+            </p>
+            
+            <form action="{% url 'handle_cta_form' %}" method="POST" class="appointment-form">
+                {% csrf_token %}
+                <input type="hidden" name="intent_category" value="appointment">
+                
+                <div class="form-section">
+                    <div class="mb-3">
+                        <label for="rdv_name" class="form-label">
+                            <i class="bi bi-person me-1" style="color: var(--primary-green);"></i>
+                            Nom complet
+                        </label>
+                        <input type="text" class="form-control" id="rdv_name" name="name" required 
+                               placeholder="Votre nom complet">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="rdv_email" class="form-label">
+                                <i class="bi bi-envelope me-1" style="color: var(--primary-green);"></i>
+                                Email
+                            </label>
+                            <input type="email" class="form-control" id="rdv_email" name="email" 
+                                   placeholder="votre@email.com">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="rdv_phone" class="form-label">
+                                <i class="bi bi-telephone me-1" style="color: var(--primary-green);"></i>
+                                Téléphone
+                            </label>
+                            <input type="tel" class="form-control" id="rdv_phone" name="phone" 
+                                   placeholder="+33 1 23 45 67 89">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="rdv_date" class="form-label">
+                                <i class="bi bi-calendar-date me-1" style="color: var(--accent-gold);"></i>
+                                Date souhaitée
+                            </label>
+                            <input type="date" class="form-control" id="rdv_date" name="appointment_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="rdv_time" class="form-label">
+                                <i class="bi bi-clock me-1" style="color: var(--accent-gold);"></i>
+                                Heure souhaitée
+                            </label>
+                            <input type="time" class="form-control" id="rdv_time" name="appointment_time" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-calendar-plus me-2"></i>Prendre RDV
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- AFFICHAGE CONDITIONNEL DU FORMULAIRE DE QUESTION -->
+    {% if form_to_show == 'question' or form_to_show == 'all' %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">
+                <i class="bi bi-question-circle"></i>
+                Poser une question
+            </h2>
+        </div>
+        <div class="card-body">
+            <p class="text-muted mb-4">
+                Vous avez une question spécifique ? Nous vous répondrons dans les plus brefs délais avec des informations détaillées.
+            </p>
+            
+            <form action="{% url 'handle_cta_form' %}" method="POST" class="question-form">
+                {% csrf_token %}
+                <input type="hidden" name="intent_category" value="question">
+                
+                <div class="form-section">
+                    <div class="mb-3">
+                        <label for="q_name" class="form-label">
+                            <i class="bi bi-person me-1" style="color: var(--primary-green);"></i>
+                            Votre Nom
+                        </label>
+                        <input type="text" class="form-control" id="q_name" name="name" required 
+                               placeholder="Votre nom complet">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="q_email" class="form-label">
+                            <i class="bi bi-envelope me-1" style="color: var(--primary-green);"></i>
+                            Votre Email
+                        </label>
+                        <input type="email" class="form-control" id="q_email" name="email" required 
+                               placeholder="votre@email.com">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="q_question" class="form-label">
+                            <i class="bi bi-chat-left-text me-1" style="color: var(--accent-gold);"></i>
+                            Votre question
+                        </label>
+                        <textarea class="form-control" id="q_question" name="question_text" rows="4" required 
+                                  placeholder="Décrivez votre question en détail..."></textarea>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-send me-2"></i>Envoyer la question
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- AFFICHAGE CONDITIONNEL DU FORMULAIRE DE FEEDBACK -->
+    {% if form_to_show == 'feedback' or form_to_show == 'all' %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">
+                <i class="bi bi-star"></i>
+                Donner un Feedback
+            </h2>
+        </div>
+        <div class="card-body">
+            <p class="text-muted mb-4">
+                Votre avis nous aide à améliorer continuellement nos services. Partagez votre expérience avec nous.
+            </p>
+            
+            <form action="{% url 'handle_cta_form' %}" method="POST" class="feedback-form">
+                {% csrf_token %}
+                <input type="hidden" name="intent_category" value="feedback">
+                
+                <div class="form-section">
+                    <div class="mb-3">
+                        <label for="fb_name" class="form-label">
+                            <i class="bi bi-person me-1" style="color: var(--primary-green);"></i>
+                            Votre Nom (optionnel)
+                        </label>
+                        <input type="text" class="form-control" id="fb_name" name="name" 
+                               placeholder="Votre nom complet">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="fb_email" class="form-label">
+                            <i class="bi bi-envelope me-1" style="color: var(--primary-green);"></i>
+                            Votre Email (optionnel)
+                        </label>
+                        <input type="email" class="form-control" id="fb_email" name="email" 
+                               placeholder="votre@email.com">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="fb_rating" class="form-label">
+                            <i class="bi bi-star-fill me-1" style="color: var(--accent-gold);"></i>
+                            Votre note
+                        </label>
+                        <select class="form-select" id="fb_rating" name="rating" required>
+                            <option value="">Choisissez une note</option>
+                            <option value="5">⭐⭐⭐⭐⭐ 5 - Excellent</option>
+                            <option value="4">⭐⭐⭐⭐ 4 - Très bien</option>
+                            <option value="3">⭐⭐⭐ 3 - Moyen</option>
+                            <option value="2">⭐⭐ 2 - Insuffisant</option>
+                            <option value="1">⭐ 1 - Mauvais</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="fb_comment" class="form-label">
+                            <i class="bi bi-chat-left-heart me-1" style="color: var(--accent-gold);"></i>
+                            Votre commentaire
+                        </label>
+                        <textarea class="form-control" id="fb_comment" name="feedback_text" rows="4" required 
+                                  placeholder="Partagez votre expérience, vos suggestions d'amélioration..."></textarea>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-heart me-2"></i>Envoyer le feedback
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Form submission handling
+    const forms = document.querySelectorAll('form');
+    
+    forms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const submitButton = this.querySelector('button[type="submit"]');
+            if (submitButton) {
+                submitButton.classList.add('btn-loading');
+                submitButton.disabled = true;
+                
+                const originalText = submitButton.innerHTML;
+                submitButton.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Envoi en cours...';
+                
+                // Reset after 5 seconds in case of issues
+                setTimeout(() => {
+                    submitButton.classList.remove('btn-loading');
+                    submitButton.disabled = false;
+                    submitButton.innerHTML = originalText;
+                }, 5000);
+            }
+        });
+    });
+    
+    // Auto-resize textareas
+    const textareas = document.querySelectorAll('textarea');
+    textareas.forEach(textarea => {
+        function autoResize() {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        }
+        
+        textarea.addEventListener('input', autoResize);
+        autoResize(); // Initial resize
+    });
+    
+    // Set minimum date for appointment to today
+    const dateInput = document.getElementById('rdv_date');
+    if (dateInput) {
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.setAttribute('min', today);
+    }
+    
+    // Form validation feedback
+    const inputs = document.querySelectorAll('.form-control, .form-select');
+    inputs.forEach(input => {
+        input.addEventListener('blur', function() {
+            if (this.hasAttribute('required') && this.value.trim() === '') {
+                this.style.borderColor = '#ef4444';
+            } else {
+                this.style.borderColor = 'var(--border-light)';
+            }
+        });
+        
+        input.addEventListener('input', function() {
+            if (this.style.borderColor === 'rgb(239, 68, 68)') {
+                this.style.borderColor = 'var(--border-light)';
+            }
+        });
+    });
+});
+</script>
+</body>
+</html>

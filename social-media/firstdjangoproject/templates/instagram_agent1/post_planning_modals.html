@@ -1,0 +1,217 @@
+{% extends 'instagram_agent/base.html' %}
+{% block title %}Planification - Agent Instagram{% endblock %}
+{% load date_extras %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2">Planification des Posts Instagram</h1>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createPlanModal">
+            <i class="fas fa-plus"></i> Nouveau Plan
+        </button>
+    </div>
+
+    {% if plans %}
+    <div class="plans-grid mb-5">
+        {% for plan in plans %}
+        <div class="plan-card {% if plan.id == current_plan.id %}selected-plan{% endif %}">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Plan #{{ plan.id }}</h5>
+                    <div class="plan-dates mb-2">
+                        <div class="d-flex justify-content-between">
+                            <span>Début:</span>
+                            <strong>{{ plan.start_date|date:"d/m/Y" }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Fin:</span>
+                            <strong>{{ plan.end_date|date:"d/m/Y" }}</strong>
+                        </div>
+                    </div>
+                    <div class="plan-period mb-3">
+                        <span class="badge bg-info text-dark">
+                            Période: {{ plan.start_date|days_between:plan.end_date }} jours
+                        </span>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent text-center">
+                    <a href="{% url 'instagram_post_planning' plan_id=plan.id %}" 
+                       class="btn btn-sm {% if plan.id == current_plan.id %}btn-success{% else %}btn-outline-primary{% endif %}">
+                        <i class="fas fa-eye"></i> Voir les idées
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i> Aucun plan de post n'a été créé pour le moment.
+    </div>
+    {% endif %}
+
+    {% if current_plan %}
+    <div class="current-plan-section mb-4 p-4 rounded bg-light">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2>
+                <i class="fas fa-calendar-week"></i> Idées de Posts pour le plan du 
+                {{ current_plan.start_date|date:"d/m/Y" }} au {{ current_plan.end_date|date:"d/m/Y" }}
+            </h2>
+        </div>
+        <div class="row">
+            {% for idea in ideas %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    {% if idea.image_url %}
+                        <img src="{{ idea.image_url }}" class="card-img-top" alt="Image générée">
+                    {% else %}
+                        <div class="card-img-top bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 200px;">
+                            Pas d'image
+                        </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ idea.idea|truncatechars:80 }}</h5>
+                        <p class="card-text">
+                            <small class="text-muted">
+                                {{ idea.day|date:"l d M Y" }} - Post #{{ idea.post_number }}
+                                {% if idea.time %}
+                                    <br>Heure: {{ idea.time }}
+                                {% endif %}
+                            </small>
+                        </p>
+                    </div>
+                    <div class="card-footer d-flex justify-content-between align-items-center">
+                        <span class="badge 
+                            {% if idea.status == 'pending' %}bg-warning
+                            {% elif idea.status == 'accepted' %}bg-info
+                            {% elif idea.status == 'published' %}bg-success
+                            {% else %}bg-danger{% endif %}">
+                            {{ idea.get_status_display }}
+                        </span>
+                        <button type="button"
+                                class="btn btn-outline-primary btn-sm"
+                                data-bs-toggle="modal"
+                                data-bs-target="#previewIdeaModal"
+                                data-image="{{ idea.image_url }}"
+                                data-date="{{ idea.day|date:'l d M Y' }}"
+                                data-text="{{ idea.idea|escapejs }}"
+                                data-time="{{ idea.time }}">
+                            <i class="fas fa-eye"></i> Prévisualiser
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p>Aucune idée de post générée pour ce plan.</p>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Modal for creating plan -->
+    <div class="modal fade" id="createPlanModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Créer un Nouveau Plan de Publication</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create_plan">
+                    <div class="modal-body">
+                        {{ form.as_p }}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-primary">Générer les Idées</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for previewing idea -->
+    <div class="modal fade" id="previewIdeaModal" tabindex="-1" aria-labelledby="previewIdeaModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="previewIdeaModalLabel">Prévisualisation du Post</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="preview-image-container" class="mb-3"></div>
+                    <p><strong>Date:</strong> <span id="preview-date"></span></p>
+                    <p><strong>Heure:</strong> <span id="preview-time"></span></p>
+                    <p><strong>Texte:</strong></p>
+                    <div id="preview-text" class="border rounded p-2 bg-light"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.plans-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.5rem;
+}
+@media (min-width: 1400px) {
+    .plans-grid {
+        grid-template-columns: repeat(5, 1fr);
+    }
+}
+.plan-card.selected-plan .card {
+    border: 2px solid #198754;
+    background-color: #f8fff8;
+}
+.plan-card .card {
+    transition: all 0.3s ease;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+.plan-card .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+.plan-card .card-title {
+    font-size: 1.1rem;
+    color: #0d6efd;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+}
+.plan-dates {
+    background-color: #f8f9fa;
+    padding: 8px;
+    border-radius: 5px;
+    margin-bottom: 10px;
+}
+#preview-image-container 
+
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var previewModal = document.getElementById('previewIdeaModal');
+    previewModal.addEventListener('show.bs.modal', function (event) {
+        var button = event.relatedTarget;
+        var image = button.getAttribute('data-image');
+        var date = button.getAttribute('data-date');
+        var text = button.getAttribute('data-text');
+        var time = button.getAttribute('data-time');
+
+        var imageContainer = document.getElementById('preview-image-container');
+        if (image) {
+            imageContainer.innerHTML = '<img src="' + image + '" class="img-fluid rounded" alt="Image générée" style="height: 400px;">';
+        } else {
+            imageContainer.innerHTML = '<div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 200px;">Pas d\'image</div>';
+        }
+        document.getElementById('preview-date').textContent = date || '';
+        document.getElementById('preview-time').textContent = time || '';
+        document.getElementById('preview-text').textContent = text || '';
+    });
+});
+</script>
+{% endblock %}

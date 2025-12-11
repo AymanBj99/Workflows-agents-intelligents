@@ -1,0 +1,90 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Comptes Sociaux{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <div class="page-title">
+        <h1>Comptes Sociaux</h1>
+        <p>Tous les comptes de réseaux sociaux connectés</p>
+    </div>
+</div>
+
+<div class="card fade-in" style="animation-delay: 0.1s;">
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Compte</th>
+                    <th>Client</th>
+                    <th>Agents</th>
+                    <th>Statut</th>
+                    <th>Créé le</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in accounts %}
+                <tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <div class="platform-icon platform-{{ account.platform }}">
+                                {% if account.platform == 'facebook' %}
+                                <i data-lucide="facebook" style="width: 16px; height: 16px;"></i>
+                                {% elif account.platform == 'instagram' %}
+                                <i data-lucide="instagram" style="width: 16px; height: 16px;"></i>
+                                {% else %}
+                                <i data-lucide="globe" style="width: 16px; height: 16px;"></i>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <div style="font-weight: 600;">{{ account.name }}</div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">{{
+                                    account.get_platform_display }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <a href="{% url 'client_detail' account.client.id %}" style="color: var(--primary-light);">
+                            {{ account.client.name }}
+                        </a>
+                    </td>
+                    <td>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                            {% for config in account.agent_configs.all %}
+                            {% if config.is_enabled %}
+                            <span class="badge badge-primary" style="font-size: 0.7rem;">{{ config.agent_key }}</span>
+                            {% endif %}
+                            {% empty %}
+                            <span style="color: var(--text-muted);">-</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if account.is_active %}
+                        <span class="badge badge-success">Actif</span>
+                        {% else %}
+                        <span class="badge badge-danger">Inactif</span>
+                        {% endif %}
+                    </td>
+                    <td style="color: var(--text-secondary);">{{ account.created_at|date:"d/m/Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                        <i data-lucide="share-2"
+                            style="width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.3;"></i>
+                        <p>Aucun compte social</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

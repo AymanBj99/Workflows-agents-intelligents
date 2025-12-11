@@ -1,0 +1,11 @@
+psycopg2-binary
+python-dotenv
+django
+Pillow
+cloudinary
+openai
+requests
+django-crispy-forms
+django-bootstrap4
+matplotlib
+io

@@ -1,0 +1,148 @@
+{% raw %}{% extends "instagram_agent/base.html" %}
+
+{% block title %}Galerie d'Images{% endblock %}
+
+{% block extra_css %}
+<style>
+    .gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 1rem;
+    }
+    .gallery-item {
+        position: relative; border-radius: 12px; overflow: hidden;
+        box-shadow: 0 4px 15px var(--shadow-light);
+        height: 180px;
+    }
+    .gallery-item img {
+        width: 100%; height: 100%; object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+    .gallery-item:hover img { transform: scale(1.05); }
+    .gallery-item .overlay {
+        position: absolute; bottom: 0; left: 0; right: 0;
+        background: linear-gradient(0deg, rgba(0,0,0,0.7) 0%, transparent 100%);
+        padding: 2rem 0.75rem 0.75rem 0.75rem;
+        opacity: 1; transition: opacity 0.3s ease;
+    }
+    .gallery-item .delete-btn {
+        position: absolute; top: 8px; right: 8px;
+        background: rgba(255, 255, 255, 0.8);
+        border: none; border-radius: 50%; width: 30px; height: 30px;
+        display: flex; align-items: center; justify-content: center;
+        color: #dc3545;
+        opacity: 0; transition: opacity 0.3s ease;
+    }
+    .gallery-item:hover .delete-btn { opacity: 1; }
+    .gallery-item .delete-btn:hover { background: white; }
+    .gallery-item .img-name {
+        color: white; font-size: 0.8rem; font-weight: 500;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .upload-card { background: var(--background); border: 2px dashed var(--border-light); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="page-header mb-4">
+        <h2><i class="bi bi-image-fill me-2"></i> Galerie d'Images</h2>
+        <p class="subtitle mb-0">Téléchargez et gérez les images réutilisables pour vos posts.</p>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card upload-card h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold">Téléchargement Rapide (Single)</h5>
+                    <form action="{% url 'instagram_agent:manage_gallery' %}" method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="image_file" class="form-label">Choisir une image</label>
+                            <input class="form-control" type="file" name="image_file" id="image_file" accept="image/*" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-upload me-1"></i> Ajouter
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card upload-card h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold">Téléchargement Multiple</h5>
+                     <form action="{% url 'instagram_agent:upload_gallery_images_global' %}" method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="gallery_files" class="form-label">Choisir plusieurs images</label>
+                            <input class="form-control" type="file" name="gallery_files" id="gallery_files" accept="image/*" multiple required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-upload me-1"></i> Ajouter
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Votre Bibliothèque</h5>
+        </div>
+        <div class="card-body">
+            {% if images.object_list %}
+            <div class="gallery-grid">
+                {% for image in images.object_list %}
+                <div class="gallery-item">
+                    <img src="{{ image.image.url }}" alt="{{ image.name }}">
+                    <div class="overlay">
+                        <span class="img-name">{{ image.name }}</span>
+                    </div>
+                    <form action="{% url 'instagram_agent:delete_gallery_image' image.id %}" method="post" onsubmit="return confirm('Supprimer cette image ?');" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm delete-btn" title="Supprimer">
+                            <i class="bi bi-trash-fill"></i>
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if images.has_other_pages %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if images.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ images.previous_page_number }}">Précédent</a></li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">Précédent</span></li>
+                    {% endif %}
+
+                    {% for i in images.paginator.page_range %}
+                        {% if i == images.number %}
+                        <li class="page-item active" aria-current="page"><span class="page-link">{{ i }}</span></li>
+                        {% else %}
+                        <li class="page-item"><a class="page-link" href="?page={{ i }}">{{ i }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if images.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ images.next_page_number }}">Suivant</a></li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <div class="alert alert-info text-center">
+                Votre galerie est vide. Commencez par télécharger des images.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endraw %}
+{% endblock %}

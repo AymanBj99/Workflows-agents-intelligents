@@ -1,0 +1,297 @@
+{% extends "instagram_agent/base.html" %}
+{% load humanize %} {# For using intcomma filter #}
+{% load page_extras %} {# Assuming page_extras is available #}
+
+{% block title %}Tableau de bord - {{ page.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Styles adapted from facebook_agent/dashboard.html */
+    .dashboard-container { padding: 0; }
+
+    .dashboard-header {
+        margin-bottom: 2.5rem; position: relative; padding: 2rem 1.5rem;
+        background: linear-gradient(135deg, rgba(193, 175, 91, 0.1) 0%, rgba(54, 145, 119, 0.1) 100%);
+        border: 1px solid rgba(54, 145, 119, 0.15);
+        border-radius: 16px; color: var(--text-dark); overflow: hidden;
+    }
+     .dashboard-header::before { /* Decorative top line */
+        content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+        background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+    }
+
+    .dashboard-header h1 { font-weight: 700; font-size: 1.8rem; margin: 0; display: flex; align-items: center; gap: 0.75rem; color: var(--primary-green);}
+    .dashboard-header .subtitle { font-size: 1rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+    .stats-section { margin-bottom: 2.5rem; }
+    .section-title {
+        font-weight: 600; font-size: 1.25rem; color: var(--text-dark);
+        margin-bottom: 1.5rem; padding-bottom: 0.75rem;
+        border-bottom: 2px solid var(--border-light); position: relative;
+        display: flex; align-items: center; gap: 0.5rem;
+    }
+    .section-title i { color: var(--primary-green); }
+    .section-title::before { /* Accent line under title */
+        content: ''; position: absolute; bottom: -2px; left: 0; width: 60px; height: 2px;
+        background: var(--primary-green);
+    }
+
+    .stats-card { height: 100%; }
+    .stats-card-body { padding: 1.5rem; text-align: left; position: relative; }
+    .stats-card-icon-wrapper {
+         width: 48px; height: 48px; border-radius: 12px;
+         display: flex; align-items: center; justify-content: center;
+         font-size: 1.5rem; margin-bottom: 1rem;
+    }
+    .stats-card-primary .stats-card-icon-wrapper { background: rgba(54, 145, 119, 0.1); color: var(--primary-green); }
+    .stats-card-success .stats-card-icon-wrapper { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+    .stats-card-info .stats-card-icon-wrapper { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+    .stats-card-danger .stats-card-icon-wrapper { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+    .stats-card-subtitle { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stats-card-value { font-size: 2rem; font-weight: 700; color: var(--text-dark); line-height: 1.2; margin: 0; }
+
+    .chart-card { height: 100%; }
+    .chart-card-header { padding: 1rem 1.5rem; }
+    .chart-card-title { font-size: 1rem; font-weight: 600; margin: 0; }
+    .chart-card-body { padding: 1.5rem; display: flex; align-items: center; justify-content: center; min-height: 280px; }
+    .chart-container { position: relative; width: 100%; max-width: 300px; margin: 0 auto; }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1>
+            <i class="bi bi-instagram"></i>
+            Dashboard: {{ page.name }}
+        </h1>
+        <div class="subtitle">Aperçu de l'activité et des performances de votre page Instagram.</div>
+    </div>
+
+    <div class="stats-section">
+        <h2 class="section-title"><i class="bi bi-bar-chart-line"></i> Statistiques Clés</h2>
+        <div class="row g-4">
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="card stats-card stats-card-primary">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon-wrapper"><i class="bi bi-chat-left-text"></i></div>
+                        <div class="stats-card-subtitle">Commentaires Reçus</div>
+                        <div class="stats-card-value">{{ total_comments|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                 <div class="card stats-card stats-card-success">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon-wrapper"><i class="bi bi-send"></i></div>
+                        <div class="stats-card-subtitle">Messages Directs</div>
+                        <div class="stats-card-value">{{ total_messages|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="card stats-card stats-card-info">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon-wrapper"><i class="bi bi-reply-all"></i></div>
+                        <div class="stats-card-subtitle">Interactions Répondues</div>
+                        <div class="stats-card-value">{{ responded_interactions|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="card stats-card stats-card-danger">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon-wrapper"><i class="bi bi-exclamation-triangle"></i></div>
+                        <div class="stats-card-subtitle">Haute Priorité (Non Répondu)</div>
+                        <div class="stats-card-value">{{ high_priority_count|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="charts-section">
+        <h2 class="section-title"><i class="bi bi-pie-chart"></i> Analyses Visuelles</h2>
+        <div class="row g-4">
+            <div class="col-lg-4 col-md-6">
+                <div class="card chart-card">
+                    <div class="card-header chart-card-header">
+                        <h3 class="chart-card-title"><i class="bi bi-emoji-smile me-2"></i> Répartition par Sentiment</h3>
+                    </div>
+                    <div class="card-body chart-card-body">
+                        <div class="chart-container">
+                            {% if sentiment_chart.data|length > 0 %}
+                                <canvas id="sentimentChart"></canvas>
+                            {% else %}
+                                <p class="text-muted">Aucune donnée de sentiment disponible.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card chart-card">
+                    <div class="card-header chart-card-header">
+                        <h3 class="chart-card-title"><i class="bi bi-bullseye me-2"></i> Répartition par Intention</h3>
+                    </div>
+                    <div class="card-body chart-card-body">
+                         <div class="chart-container">
+                            {% if intent_chart.data|length > 0 %}
+                                <canvas id="intentChart"></canvas>
+                            {% else %}
+                                <p class="text-muted">Aucune donnée d'intention disponible.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card chart-card">
+                    <div class="card-header chart-card-header">
+                        <h3 class="chart-card-title"><i class="bi bi-list-check me-2"></i> Statut des Posts Planifiés</h3>
+                    </div>
+                    <div class="card-body chart-card-body">
+                         <div class="chart-container">
+                             {% if post_status_chart.data|length > 0 %}
+                                <canvas id="postStatusChart"></canvas>
+                             {% else %}
+                                <p class="text-muted">Aucune donnée de statut de post disponible.</p>
+                             {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // --- Chart Configurations ---
+    const sentimentLabels = {{ sentiment_chart.labels|safe }};
+    const sentimentData = {{ sentiment_chart.data|safe }};
+    const intentLabels = {{ intent_chart.labels|safe }};
+    const intentData = {{ intent_chart.data|safe }};
+    const postStatusLabels = {{ post_status_chart.labels|safe }};
+    const postStatusData = {{ post_status_chart.data|safe }};
+
+    // Color Palette from CSS variables for consistency
+    const primaryGreen = getComputedStyle(document.documentElement).getPropertyValue('--primary-green').trim();
+    const lightGreen = getComputedStyle(document.documentElement).getPropertyValue('--light-green').trim();
+    const accentGold = getComputedStyle(document.documentElement).getPropertyValue('--accent-gold').trim();
+    const textMuted = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim();
+    const dangerColor = '#ef4444'; // A standard red for negative/errors
+
+    // Common Chart Options
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { usePointStyle: true, padding: 15, font: { family: 'Inter', size: 11 } }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(9, 15, 51, 0.9)', titleColor: '#ffffff', bodyColor: '#ffffff',
+                borderColor: primaryGreen, borderWidth: 1, cornerRadius: 8,
+                titleFont: { family: 'Inter', weight: '600' }, bodyFont: { family: 'Inter' }
+            }
+        }
+    };
+
+    // 1. Sentiment Chart (Doughnut)
+    const sentimentCtx = document.getElementById('sentimentChart');
+    if (sentimentCtx && sentimentData.length > 0) {
+        new Chart(sentimentCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: sentimentLabels,
+                datasets: [{
+                    data: sentimentData,
+                    backgroundColor: [ // Map colors based on label
+                        ...sentimentLabels.map(label => {
+                            if (label.toLowerCase() === 'positive') return primaryGreen + 'CC';
+                            if (label.toLowerCase() === 'negative') return dangerColor + 'CC';
+                            return textMuted + 'CC'; // Neutral
+                        })
+                    ],
+                    borderColor: [
+                        ...sentimentLabels.map(label => {
+                            if (label.toLowerCase() === 'positive') return primaryGreen;
+                            if (label.toLowerCase() === 'negative') return dangerColor;
+                            return textMuted;
+                        })
+                    ],
+                    borderWidth: 1, hoverOffset: 4
+                }]
+            },
+            options: { ...commonOptions, cutout: '65%' }
+        });
+    }
+
+    // 2. Intent Chart (Bar)
+    const intentCtx = document.getElementById('intentChart');
+    if (intentCtx && intentData.length > 0) {
+        new Chart(intentCtx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: intentLabels,
+                datasets: [{
+                    label: 'Nombre',
+                    data: intentData,
+                    backgroundColor: accentGold + 'CC',
+                    borderColor: accentGold,
+                    borderWidth: 1, borderRadius: 5, borderSkipped: false
+                }]
+            },
+            options: {
+                ...commonOptions,
+                 indexAxis: 'y', // Horizontal bar chart is good for text labels
+                 scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { font: { size: 10 } } } }, // precision: 0 ensures whole numbers
+                 plugins: { ...commonOptions.plugins, legend: { display: false } }
+            }
+        });
+    }
+
+    // 3. Post Status Chart (Pie)
+    const postStatusCtx = document.getElementById('postStatusChart');
+    if (postStatusCtx && postStatusData.length > 0) {
+        new Chart(postStatusCtx.getContext('2d'), {
+            type: 'pie',
+            data: {
+                labels: postStatusLabels,
+                datasets: [{
+                    data: postStatusData,
+                    backgroundColor: [ // Assign colors logically
+                        ...postStatusLabels.map(label => {
+                            const l = label.toLowerCase();
+                            if (l === 'published') return primaryGreen + 'CC';
+                            if (l === 'accepted') return lightGreen + 'CC';
+                            if (l === 'pending' || l === 'draft') return accentGold + 'CC';
+                            if (l === 'failed') return dangerColor + 'CC';
+                            return textMuted + 'CC'; // Default for archived, regenerated etc.
+                        })
+                    ],
+                     borderColor: [
+                        ...postStatusLabels.map(label => {
+                            const l = label.toLowerCase();
+                            if (l === 'published') return primaryGreen;
+                            if (l === 'accepted') return lightGreen;
+                            if (l === 'pending' || l === 'draft') return accentGold;
+                            if (l === 'failed') return dangerColor;
+                            return textMuted;
+                        })
+                    ],
+                     borderWidth: 1, hoverOffset: 4
+                }]
+            },
+            options: commonOptions
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,405 @@
+{% extends "facebook_agent/base.html" %}
+
+{% block title %}Gérer les templates{% endblock %}
+{% load page_extras %}
+
+{% block content %}
+<style>
+    .templates-container {
+        padding: 0.5rem 0;
+    }
+
+    .page-header {
+        margin-bottom: 2.5rem;
+        padding: 2rem;
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-radius: 16px;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .page-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -30%;
+        width: 60%;
+        height: 200%;
+        background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='white' fill-opacity='0.1'%3E%3Cpath d='M20 20c0-11.046 8.954-20 20-20v40c-11.046 0-20-8.954-20-20z'/%3E%3C/g%3E%3C/svg%3E");
+        transform: rotate(25deg);
+    }
+
+    .page-header h1 {
+        font-weight: 700;
+        font-size: 1.8rem;
+        margin: 0;
+        position: relative;
+        z-index: 2;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .add-template-section {
+        margin-bottom: 2rem;
+        display: flex;
+        justify-content: flex-start;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border: none;
+        padding: 0.875rem 1.5rem;
+        font-weight: 600;
+        border-radius: 8px; /* Standardized from 12px to 8px */
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(74, 155, 126, 0.3); /* Standardized from 15px to 12px */
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn-primary::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        transition: left 0.5s;
+    }
+
+    .btn-primary:hover::before {
+        left: 100%;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px); /* Kept original hover effect */
+        box-shadow: 0 6px 20px rgba(74, 155, 126, 0.4); /* Standardized from 25px to 20px */
+        background: linear-gradient(135deg, var(--dark-green) 0%, var(--primary-green) 100%);
+    }
+
+    .modal-content {
+        border-radius: 16px;
+        border: none;
+        box-shadow: 0 10px 40px var(--shadow-medium);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-bottom: none;
+        border-radius: 16px 16px 0 0;
+        padding: 1.5rem 2rem;
+        color: white;
+    }
+
+    .modal-title {
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .modal-body {
+        padding: 2rem;
+    }
+
+    .modal-footer {
+        padding: 1rem 2rem;
+        border-top: 1px solid var(--border-light);
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+    }
+
+    .form-control:focus {
+        border-color: var(--primary-green);
+        box-shadow: 0 0 0 3px rgba(74, 155, 126, 0.1);
+    }
+
+    .template-table-wrapper {
+        background: var(--card-white);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px var(--shadow-light);
+        overflow: hidden;
+    }
+
+    .table-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 1px solid var(--border-light);
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.05) 0%, rgba(200, 168, 130, 0.05) 100%);
+        position: relative;
+    }
+
+    .table-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 2rem;
+        right: 2rem;
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+        opacity: 0.3;
+    }
+
+    .table-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text-dark);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .table-responsive {
+        padding: 0;
+    }
+
+    .table {
+        margin: 0;
+        font-size: 0.95rem;
+    }
+
+    .table thead th {
+        background: rgba(74, 155, 126, 0.05);
+        color: var(--text-dark);
+        font-weight: 600;
+        border: none;
+        padding: 1rem 1.5rem;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .table tbody td {
+        padding: 1.25rem 1.5rem;
+        border-top: 1px solid var(--border-light);
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background: rgba(74, 155, 126, 0.02);
+    }
+
+    .badge {
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .badge.bg-success-custom {
+        background: linear-gradient(135deg, var(--primary-green), var(--light-green)) !important;
+        color: white;
+    }
+    
+    .badge.bg-secondary-custom {
+        background: #6c757d;
+        color: white;
+    }
+
+    .btn-danger {
+        background: #ef4444;
+        border: none;
+    }
+
+    .btn-danger:hover {
+        background: #dc2626;
+        transform: translateY(-1px);
+    }
+    
+    .btn-info {
+        background: #3b82f6;
+        border: none;
+        color: white;
+    }
+    .btn-info:hover {
+        background: #2563eb;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--card-white);
+        border-radius: 20px;
+        box-shadow: 0 8px 30px var(--shadow-light);
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        color: var(--text-muted);
+        opacity: 0.6;
+    }
+</style>
+
+<div class="templates-container">
+    <div class="row justify-content-center">
+        <div class="col-lg-12">
+
+            <div class="page-header">
+                <h1><i class="bi bi-file-earmark-code"></i> Gestion des Templates pour : {{ page.name }}</h1>
+            </div>
+            
+            <div class="add-template-section">
+                {% if page and not page|is_viewer:request.user %}
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTemplateModal">
+                    <i class="bi bi-plus-circle me-2"></i> Ajouter un nouveau template
+                </button>
+                {% else %}
+                <div class="alert alert-info">Vous avez un rôle de "Viewer" et ne pouvez pas créer de templates.</div>
+                {% endif %}
+            </div>
+
+            <div class="template-table-wrapper">
+                <div class="table-header">
+                    <h2 class="table-title">
+                        <i class="bi bi-list-task"></i> Liste des Templates
+                    </h2>
+                </div>
+                
+                {% if templates %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width: 15%;">Catégorie</th>
+                                <th style="width: 20%;">Label</th>
+                                <th style="width: 45%;">Message (Aperçu)</th>
+                                <th style="width: 10%;" class="text-center">Statut</th>
+                                <th style="width: 10%;" class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for template in templates %}
+                            <tr>
+                                <td><span class="badge bg-secondary">{{ template.get_category_display }}</span></td>
+                                <td><strong>{{ template.label }}</strong></td>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ template.message_template|truncatechars:150 }}
+                                    </small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge {% if template.active %}bg-success-custom{% else %}bg-secondary-custom{% endif %}">
+                                        {% if template.active %}Actif{% else %}Inactif{% endif %}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex gap-1 justify-content-center">
+                                        <form action="{% url 'toggle_template' page_pk=page.pk template_id=template.id %}" method="post" class="d-inline">
+                                            {% csrf_token %}
+                                            <button class="btn btn-sm btn-info" type="submit" title="{% if template.active %}Désactiver{% else %}Activer{% endif %}">
+                                                <i class="bi bi-toggles"></i>
+                                            </button>
+                                        </form>
+                                        {% if page and not page|is_viewer:request.user %}
+                                        <button class="btn btn-sm btn-danger" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#deleteTemplateModal{{ template.id }}"
+                                                title="Supprimer">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="bi bi-inbox"></i>
+                        <h5>Aucun template disponible</h5>
+                        <p>Commencez par créer votre premier template de réponse.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addTemplateModal" tabindex="-1" aria-labelledby="addTemplateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addTemplateModalLabel">
+                    <i class="bi bi-plus-circle me-2"></i> Ajouter un nouveau template
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                {% if page and not page|is_viewer:request.user %}
+                <form method="post" action="{% url 'manage_templates' page_pk=page.pk %}">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label fw-bold">Catégorie</label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="" selected disabled>-- Choisir une catégorie --</option>
+                                <option value="positive">Positive</option>
+                                <option value="question">Question</option>
+                                <option value="appointment">Rendez-vous</option>
+                                <option value="purchase">Achat</option>
+                                <option value="feedback">Feedback</option>
+                                <option value="other">Autre</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="label" class="form-label fw-bold">Label du Template (Nom)</label>
+                            <input type="text" class="form-control" id="label" name="label" required maxlength="100">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="message_template" class="form-label fw-bold">Contenu du Message</label>
+                        <textarea class="form-control" id="message_template" name="message_template" rows="5" required></textarea>
+                        <small class="text-muted d-block mt-2">
+                            Utilisez <code>{username}</code> comme espace réservé pour le nom de l'utilisateur.
+                        </small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="cta_url" class="form-label fw-bold">URL du Bouton d'Action (Optionnel)</label>
+                        <input type="url" class="form-control" id="cta_url" name="cta_url" placeholder="https://exemple.com/lien">
+                    </div>
+                    
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-save me-2"></i> Enregistrer le Template</button>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% for template in templates %}
+    <div class="modal fade" id="deleteTemplateModal{{ template.id }}" tabindex="-1" aria-labelledby="deleteTemplateModalLabel{{ template.id }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="deleteTemplateModalLabel{{ template.id }}"><i class="bi bi-exclamation-triangle-fill me-2"></i> Confirmer la Suppression</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Êtes-vous sûr de vouloir supprimer définitivement le template <strong>"{{ template.label }}"</strong> ? Cette action est irréversible.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    {% if page and not page|is_viewer:request.user %}
+                    <form method="post" action="{% url 'delete_template' page_pk=page.pk template_id=template.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-2"></i> Supprimer</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endfor %}
+
+{% endblock %}

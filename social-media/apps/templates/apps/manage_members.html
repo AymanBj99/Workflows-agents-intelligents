@@ -1,0 +1,225 @@
+{% extends 'facebook_agent/base.html' %}
+{% block content %}
+<style>
+    /* ---------------------------------- */
+    /* Custom styles for Manage Members page */
+    /* ---------------------------------- */
+
+    /* Custom Role Badges using Brand Colors */
+    .badge-role-admin {
+        background-color: var(--dark-green) !important;
+        color: white;
+    }
+  /* validator removed; keep admin, creator, viewer */
+    .badge-role-creator {
+        background-color: var(--light-green) !important;
+        color: var(--text-dark); /* Dark text for light background */
+    }
+    .badge-role-viewer {
+        background-color: var(--accent-gold) !important;
+        color: var(--text-dark); /* Dark text for light background */
+    }
+    .badge-is-viewer-yes {
+        background-color: var(--text-muted) !important; /* Muted grey for 'Yes' */
+        color: white;
+    }
+    .badge-is-viewer-no {
+        background-color: var(--dark-green) !important; /* Dark Green for 'No' */
+        color: white;
+    }
+    
+    /* Table Styling for Clarity */
+    .table-responsive {
+        border-radius: 16px; /* Match card border-radius */
+        overflow: hidden; /* Ensures table corners match the card */
+    }
+    .table thead th {
+        border-bottom: 2px solid var(--primary-green);
+        text-transform: uppercase;
+        font-weight: 600;
+        font-size: 0.85rem;
+        letter-spacing: 0.05em;
+        color: var(--text-dark);
+        background-color: #f7f9fb; /* Light background for header */
+    }
+    .table tbody tr:hover {
+        background-color: rgba(54, 145, 119, 0.05) !important; /* Light green hover effect */
+    }
+    .table tbody td {
+        border-top: 1px solid var(--border-light);
+    }
+</style>
+
+<div class="container">
+  <div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="m-0">
+            <i class="bi bi-people me-2"></i> 
+            Gestion des Membres
+            <small class="text-muted ms-2 fw-normal" style="font-size: 0.9em;">— {{ page.name }}</small>
+        </h3>
+    <div>
+      <button class="btn btn-outline-success me-2" data-bs-toggle="modal" data-bs-target="#createUserModal" style="font-weight: 600;">
+        <i class="bi bi-person-plus-fill me-1"></i> Créer Utilisateur
+      </button>
+    </div>
+    </div>
+    
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Utilisateur</th>
+              <th>Email</th>
+              <th>Rôle</th>
+              <th>Visionneur (Viewer)</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in members %}
+            <tr>
+              <td class="align-middle fw-medium">{{ m.user.username }}</td>
+              <td class="align-middle text-muted">{{ m.user.email }}</td>
+              <td class="align-middle">
+                <span class="badge rounded-pill badge-role-{{ m.role }}">
+                    {{ m.get_role_display|capfirst }}
+                </span>
+              </td>
+              <td class="align-middle">
+                {% if m.is_viewer %}
+                    <span class="badge rounded-pill badge-is-viewer-yes">Oui</span>
+                {% else %}
+                    <span class="badge rounded-pill badge-is-viewer-no">Non</span>
+                {% endif %}
+              </td>
+              <td class="align-middle text-center">
+                <div class="btn-group" role="group" aria-label="member actions">
+                  <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editMemberModal" 
+                    data-username="{{ m.user.username }}" data-role="{{ m.role }}" data-membership-id="{{ m.id }}" data-is-viewer="{{ m.is_viewer|yesno:'1,0' }}">
+                    <i class="bi bi-pencil"></i> Modifier
+                  </button>
+                  <form method="post" action="{% url 'update_member' page_pk=page.pk %}" style="display:inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="remove">
+                    <input type="hidden" name="username" value="{{ m.user.username }}">
+                    <button class="btn btn-sm btn-danger" onclick="return confirm('Voulez-vous vraiment retirer {{ m.user.username }} de la page ?')">
+                        <i class="bi bi-person-dash"></i> Retirer
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Update member modal removed per role policy (only admins can access manage_members; creation via Create User and Edit buttons) -->
+
+  <div class="modal fade" id="createUserModal" tabindex="-1" aria-labelledby="createUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content card"> <form method="post" action="{% url 'create_member_user' page_pk=page.pk %}">
+          {% csrf_token %}
+          <div class="modal-header card-header" style="border-bottom: none;">
+            <h5 class="modal-title" id="createUserModalLabel">Créer un utilisateur et l'ajouter à la page</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label fw-medium">Nom d'utilisateur</label>
+              <input type="text" name="new_username" class="form-control" required placeholder="Ex: nouveau_compte">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-medium">Email</label>
+              <input type="email" name="new_email" class="form-control" required placeholder="Ex: user@example.com">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-medium">Mot de passe (facultatif)</label>
+              <input type="text" name="new_password" class="form-control" placeholder="Laisser vide pour une génération automatique">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-medium">Rôle initial</label>
+              <select name="new_role" class="form-select">
+                <option value="viewer">Viewer (Lecteur)</option>
+                <option value="creator">Creator (Créateur)</option>
+                <option value="admin">Admin (Administrateur)</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer" style="border-top: 1px solid var(--border-light);">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+            <button class="btn btn-primary">
+                <i class="bi bi-person-add me-1"></i> Créer & Ajouter
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="editMemberModal" tabindex="-1" aria-labelledby="editMemberModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content card"> <form method="post" action="{% url 'update_member' page_pk=page.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add">
+          <input type="hidden" name="username" id="edit-username">
+          <div class="modal-header card-header" style="border-bottom: none;">
+            <h5 class="modal-title" id="editMemberModalLabel">Modifier le membre</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label fw-medium">Nom d'utilisateur</label>
+              <input type="text" id="edit-username-display" class="form-control" disabled>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-medium">Rôle</label>
+              <select name="role" id="edit-role" class="form-select">
+                <option value="viewer">Viewer (Lecteur)</option>
+                <option value="creator">Creator (Créateur)</option>
+                <option value="admin">Admin (Administrateur)</option>
+              </select>
+            </div>
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" value="1" id="edit-is-viewer" name="is_viewer">
+              <label class="form-check-label" for="edit-is-viewer">Marquer comme visionneur (cache les actions de création)</label>
+            </div>
+          </div>
+          <div class="modal-footer" style="border-top: 1px solid var(--border-light);">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+            <button class="btn btn-primary">
+                <i class="bi bi-check-circle-fill me-1"></i> Sauvegarder les changements
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var editModal = document.getElementById('editMemberModal')
+  if (!editModal) return
+  editModal.addEventListener('show.bs.modal', function (event) {
+    var button = event.relatedTarget
+    var username = button.getAttribute('data-username')
+    var role = button.getAttribute('data-role')
+    var isViewer = button.getAttribute('data-is-viewer') === '1'
+
+    document.getElementById('edit-username').value = username
+    document.getElementById('edit-username-display').value = username
+    document.getElementById('edit-role').value = role
+    document.getElementById('edit-is-viewer').checked = isViewer
+  })
+})
+</script>
+{% endblock %}
+
+{% endblock %}

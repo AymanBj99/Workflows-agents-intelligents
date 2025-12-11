@@ -1,0 +1,595 @@
+{% extends "facebook_agent/base.html" %}
+{% load humanize %}
+{% load custom_filters %}
+
+{% block title %}Tableau de bord - Agent Facebook{% endblock %}
+
+{% block content %}
+<style>
+    .dashboard-container {
+        padding: 1.5rem;
+    }
+
+    .dashboard-header {
+        margin-bottom: 3rem;
+        position: relative;
+        padding: 2rem;
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-radius: 20px;
+        color: white;
+        overflow: hidden;
+    }
+
+    .dashboard-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -30%;
+        width: 60%;
+        height: 200%;
+        background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='white' fill-opacity='0.1'%3E%3Cpath d='M20 20c0-11.046 8.954-20 20-20v40c-11.046 0-20-8.954-20-20z'/%3E%3C/g%3E%3C/svg%3E");
+        transform: rotate(25deg);
+    }
+
+    .dashboard-header h1 {
+        font-weight: 700;
+        font-size: 2rem;
+        margin: 0;
+        position: relative;
+        z-index: 2;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .dashboard-header .subtitle {
+        font-size: 1.1rem;
+        opacity: 0.9;
+        margin-top: 0.5rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    .stats-section {
+        margin-bottom: 3rem;
+    }
+
+    .section-title {
+        font-weight: 700;
+        font-size: 1.4rem;
+        color: var(--text-dark);
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 3px solid var(--primary-green);
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-title::before {
+        content: '';
+        position: absolute;
+        bottom: -3px;
+        left: 0;
+        width: 80px;
+        height: 3px;
+        background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+    }
+
+    .stats-card {
+        background: var(--card-white);
+        border-radius: 16px;
+        box-shadow: 0 8px 30px var(--shadow-medium);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .stats-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary-green), var(--light-green));
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(74, 155, 126, 0.2);
+    }
+
+    .stats-card-primary::before { background: linear-gradient(90deg, var(--primary-green), var(--light-green)); }
+    .stats-card-success::before { background: linear-gradient(90deg, var(--primary-green), var(--light-green)); }
+    .stats-card-info::before { background: linear-gradient(90deg, var(--light-green), var(--primary-green)); }
+    .stats-card-danger::before { background: linear-gradient(90deg, var(--dark-green), var(--primary-green)); }
+    .stats-card-secondary::before { background: linear-gradient(90deg, var(--accent-gold), var(--light-gold)); }
+    .stats-card-dark::before { background: linear-gradient(90deg, var(--dark-green), var(--primary-green)); }
+    .stats-card-warning::before { background: linear-gradient(90deg, var(--accent-gold), var(--light-gold)); }
+    .stats-card-light::before { background: linear-gradient(90deg, var(--light-gold), var(--accent-gold)); }
+
+    .stats-card-body {
+        padding: 2rem;
+        text-align: center;
+        position: relative;
+    }
+
+    .stats-card-icon {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        width: 50px;
+        height: 50px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        opacity: 0.6;
+        color: var(--primary-green);
+    }
+
+    .stats-card-subtitle {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin-bottom: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .stats-card-value {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: var(--text-dark);
+        line-height: 1;
+        margin: 0;
+    }
+
+    .stats-card-primary .stats-card-value { color: var(--primary-green); }
+    .stats-card-success .stats-card-value { color: var(--primary-green); }
+    .stats-card-info .stats-card-value { color: var(--light-green); }
+    .stats-card-danger .stats-card-value { color: var(--dark-green); }
+    .stats-card-secondary .stats-card-value { color: var(--accent-gold); }
+    .stats-card-dark .stats-card-value { color: var(--dark-green); }
+    .stats-card-warning .stats-card-value { color: var(--accent-gold); }
+    .stats-card-light .stats-card-value { color: var(--light-gold); }
+
+    .chart-card {
+        background: var(--card-white);
+        border-radius: 20px;
+        box-shadow: 0 8px 30px var(--shadow-medium);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .chart-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 40px rgba(74, 155, 126, 0.15);
+    }
+
+    .chart-card-header {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.05) 0%, rgba(200, 168, 130, 0.05) 100%);
+        padding: 1.5rem 2rem;
+        border-bottom: 1px solid var(--border-light);
+        position: relative;
+    }
+
+    .chart-card-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 2rem;
+        right: 2rem;
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+        opacity: 0.3;
+    }
+
+    .chart-card-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-dark);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .chart-card-body {
+        padding: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 300px;
+    }
+
+    .chart-container {
+        position: relative;
+        width: 100%;
+        max-width: 350px;
+        margin: 0 auto;
+    }
+
+    .decorative-pattern {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        width: 60px;
+        height: 60px;
+        background: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23c8a882' fill-opacity='0.08'%3E%3Cpath d='M10 10c0-5.523 4.477-10 10-10v20c-5.523 0-10-4.477-10-10z'/%3E%3C/g%3E%3C/svg%3E");
+        opacity: 0.5;
+    }
+
+    .icon-analytics::before { content: ''; }
+    .icon-comments::before { content: ''; }
+    .icon-messages::before { content: ''; }
+    .icon-ai::before { content: ''; }
+    .icon-priority::before { content: ''; }
+    .icon-posts::before { content: ''; }
+    .icon-published::before { content: ''; }
+    .icon-scheduled::before { content: ''; }
+    .icon-pending::before { content: ''; }
+    .icon-chart::before { content: ''; }
+    .icon-sentiment::before { content: ''; }
+    .icon-status::before { content: ''; }
+    .icon-intent::before { content: ''; }
+
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1.5rem;
+        }
+        
+        .dashboard-header {
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .dashboard-header h1 {
+            font-size: 1.6rem;
+        }
+        
+        .stats-card-body {
+            padding: 1.5rem;
+        }
+        
+        .chart-card-body {
+            padding: 1.5rem;
+            min-height: 250px;
+        }
+    }
+</style>
+
+<div class="dashboard-container">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <h1><i class="bi bi-bar-chart-line me-3"></i>Tableau de bord Analytique</h1>
+        <div class="decorative-pattern"></div>
+    </div>
+
+    <!-- Interaction Stats Section -->
+    <div class="stats-section">
+        <h2 class="section-title">
+            <i class="bi bi-chat-left-text me-2"></i>
+            Statistiques d'Interaction
+        </h2>
+        <div class="row g-4">
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="stats-card stats-card-primary">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon"><i class="bi bi-chat-left-text"></i></div>
+                        <div class="stats-card-subtitle">Commentaires Totaux</div>
+                        <div class="stats-card-value">{{ total_comments|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="stats-card stats-card-success">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon"><i class="bi bi-envelope"></i></div>
+                        <div class="stats-card-subtitle">Messages Reçus</div>
+                        <div class="stats-card-value">{{ total_messages|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="stats-card stats-card-info">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon"><i class="bi bi-robot"></i></div>
+                        <div class="stats-card-subtitle">Total Réponses IA</div>
+                        <div class="stats-card-value">{{ responded_interactions|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="stats-card stats-card-danger">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                        <div class="stats-card-subtitle">Priorité Haute</div>
+                        <div class="stats-card-value">{{ high_priority_count|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Post Stats Section -->
+
+
+    <!-- Charts Section -->
+    <div class="stats-section">
+        <h2 class="section-title">
+            <i class="bi bi-graph-up me-2"></i>
+            Analyses Visuelles
+        </h2>
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <h3 class="chart-card-title">
+                            <i class="bi bi-emoji-smile me-2"></i>
+                            Répartition par Sentiment
+                        </h3>
+                    </div>
+                    <div class="chart-card-body">
+                        <div class="chart-container">
+                            <canvas id="sentimentChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <h3 class="chart-card-title">
+                            <i class="bi bi-list-check me-2"></i>
+                            Statut des Posts
+                        </h3>
+                    </div>
+                    <div class="chart-card-body">
+                        <div class="chart-container">
+                            <canvas id="postStatusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <h3 class="chart-card-title">
+                            <i class="bi bi-bullseye me-2"></i>
+                            Répartition par Intention
+                        </h3>
+                    </div>
+                    <div class="chart-card-body">
+                        <div class="chart-container">
+                            <canvas id="intentChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <div class="stats-section">
+        <h2 class="section-title">
+            <i class="bi bi-file-post me-2"></i>
+            Statistiques des Publications
+        </h2>
+        <div class="row g-4">
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="stats-card stats-card-secondary">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon"><i class="bi bi-file-text"></i></div>
+                        <div class="stats-card-subtitle">Posts Planifiés</div>
+                        <div class="stats-card-value">{{ total_posts_planned|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="stats-card stats-card-dark">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon"><i class="bi bi-check-circle"></i></div>
+                        <div class="stats-card-subtitle">Posts Publiés</div>
+                        <div class="stats-card-value">{{ posts_published|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="stats-card stats-card-warning">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon"><i class="bi bi-clock"></i></div>
+                        <div class="stats-card-subtitle">Posts Programmés</div>
+                        <div class="stats-card-value">{{ posts_scheduled|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="stats-card stats-card-light">
+                    <div class="stats-card-body">
+                        <div class="stats-card-icon"><i class="bi bi-hourglass"></i></div>
+                        <div class="stats-card-subtitle">Idées en Attente</div>
+                        <div class="stats-card-value">{{ posts_pending|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Chart.js Configuration -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sentimentLabels = {{ sentiment_labels|safe }};
+    const sentimentData = {{ sentiment_counts|safe }};
+    const intentLabels = {{ intent_labels|safe }};
+    const intentData = {{ intent_counts|safe }};
+    const postStatusLabels = {{ post_status_labels|safe }};
+    const postStatusData = {{ post_status_counts|safe }};
+
+    const capitalize = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+    // Enhanced color palettes - Only green and gold
+    const primaryColors = ['#4a9b7e', '#6bb59c', '#3a7d63', '#c8a882', '#d4b894'];
+    const sentimentColors = ['#4a9b7e', '#c8a882', '#3a7d63'];
+    const postStatusColors = ['#4a9b7e', '#6bb59c', '#c8a882', '#d4b894', '#3a7d63'];
+
+    // Common chart options
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    usePointStyle: true,
+                    padding: 20,
+                    font: {
+                        family: 'Inter',
+                        size: 12,
+                        weight: '500'
+                    }
+                }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                titleColor: '#ffffff',
+                bodyColor: '#ffffff',
+                borderColor: '#4a9b7e',
+                borderWidth: 1,
+                cornerRadius: 8,
+                titleFont: {
+                    family: 'Inter',
+                    weight: '600'
+                },
+                bodyFont: {
+                    family: 'Inter'
+                }
+            }
+        }
+    };
+
+    // Sentiment Chart (Doughnut)
+    if (sentimentLabels.length > 0) {
+        new Chart(document.getElementById('sentimentChart').getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: sentimentLabels.map(capitalize),
+                datasets: [{
+                    data: sentimentData,
+                    backgroundColor: sentimentColors.map(color => color + 'CC'),
+                    borderColor: sentimentColors,
+                    borderWidth: 2,
+                    hoverBorderWidth: 3
+                }]
+            },
+            options: {
+                ...commonOptions,
+                cutout: '65%',
+                plugins: {
+                    ...commonOptions.plugins,
+                    legend: {
+                        ...commonOptions.plugins.legend,
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+
+    // Post Status Chart (Pie)
+    if (postStatusLabels.length > 0) {
+        new Chart(document.getElementById('postStatusChart').getContext('2d'), {
+            type: 'pie',
+            data: {
+                labels: postStatusLabels.map(capitalize),
+                datasets: [{
+                    data: postStatusData,
+                    backgroundColor: postStatusColors.map(color => color + 'CC'),
+                    borderColor: postStatusColors,
+                    borderWidth: 2,
+                    hoverBorderWidth: 3
+                }]
+            },
+            options: {
+                ...commonOptions,
+                plugins: {
+                    ...commonOptions.plugins,
+                    legend: {
+                        ...commonOptions.plugins.legend,
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+
+    // Intent Chart (Bar)
+    if (intentLabels.length > 0) {
+        new Chart(document.getElementById('intentChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: intentLabels.map(capitalize),
+                datasets: [{
+                    label: "Nombre d'interactions",
+                    data: intentData,
+                    backgroundColor: '#4a9b7eCC',
+                    borderColor: '#4a9b7e',
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    hoverBackgroundColor: '#3a7d63CC',
+                    hoverBorderColor: '#3a7d63'
+                }]
+            },
+            options: {
+                ...commonOptions,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1,
+                            font: {
+                                family: 'Inter',
+                                size: 11
+                            },
+                            color: '#6b7280'
+                        },
+                        grid: {
+                            color: 'rgba(107, 114, 128, 0.1)'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            font: {
+                                family: 'Inter',
+                                size: 11
+                            },
+                            color: '#6b7280'
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                plugins: {
+                    ...commonOptions.plugins,
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

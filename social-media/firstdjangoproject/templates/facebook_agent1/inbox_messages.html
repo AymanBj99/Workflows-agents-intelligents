@@ -1,0 +1,347 @@
+{% extends "facebook_agent/base.html" %}
+{% block title %}Messages privés - Agent Facebook{% endblock %}
+{% block content %}
+<style>
+    .messages-container {
+        padding: 0.5rem 0;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin-bottom: 2.5rem;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .page-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -30%;
+        width: 60%;
+        height: 200%;
+        background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='white' fill-opacity='0.1'%3E%3Cpath d='M20 20c0-11.046 8.954-20 20-20v40c-11.046 0-20-8.954-20-20z'/%3E%3C/g%3E%3C/svg%3E");
+        transform: rotate(25deg);
+    }
+
+    .page-header h1 {
+        font-weight: 700;
+        font-size: 1.8rem;
+        margin: 0;
+        position: relative;
+        z-index: 2;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .message-card {
+        background: var(--card-white);
+        border-radius: 16px;
+        box-shadow: 0 8px 30px var(--shadow-light);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        height: 100%;
+        position: relative;
+    }
+
+    .message-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary-green), var(--light-green));
+    }
+
+    .message-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(74, 155, 126, 0.15);
+    }
+
+    .message-card.responded::before {
+        background: linear-gradient(90deg, var(--light-green), var(--primary-green));
+    }
+
+    .card-body {
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .sender-name {
+        font-weight: 700;
+        font-size: 1.1rem;
+        color: var(--primary-green);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .sender-name i {
+        color: var(--accent-gold);
+        font-size: 1rem;
+    }
+
+    .message-content {
+        flex-grow: 1;
+        color: var(--text-dark);
+        line-height: 1.6;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+    }
+
+    .message-date {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .message-date i {
+        color: var(--primary-green);
+        font-size: 0.9rem;
+    }
+
+    .response-section {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.05) 0%, rgba(200, 168, 130, 0.05) 100%);
+        border: 1px solid rgba(74, 155, 126, 0.15);
+        border-radius: 10px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        position: relative;
+    }
+
+    .response-section::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 1rem;
+        right: 1rem;
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+        opacity: 0.3;
+    }
+
+    .response-label {
+        font-weight: 600;
+        color: var(--primary-green);
+        font-size: 0.85rem;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .response-label i {
+        color: var(--light-green);
+    }
+
+    .response-text {
+        color: var(--text-dark);
+        font-size: 0.9rem;
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    .badges-section {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: auto;
+    }
+
+    .badge {
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.8rem;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .badge.intent {
+        background: linear-gradient(135deg, var(--primary-green), var(--light-green));
+        color: white;
+    }
+
+    .badge.sentiment-positive {
+        background: linear-gradient(135deg, var(--light-green), var(--primary-green));
+        color: white;
+    }
+
+    .badge.sentiment-negative {
+        background: linear-gradient(135deg, #dc2626, #ef4444);
+        color: white;
+    }
+
+    .badge.sentiment-neutral {
+        background: linear-gradient(135deg, var(--text-muted), #9ca3af);
+        color: white;
+    }
+
+    .badge.urgency {
+        background: linear-gradient(135deg, var(--accent-gold), var(--light-gold));
+        color: var(--text-dark);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--card-white);
+        border-radius: 20px;
+        box-shadow: 0 8px 30px var(--shadow-light);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        color: var(--primary-green);
+        opacity: 0.6;
+        margin-bottom: 1.5rem;
+        display: block;
+    }
+
+    .empty-state h3 {
+        color: var(--text-dark);
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+
+    .empty-state p {
+        color: var(--text-muted);
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    .decorative-accent {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        width: 30px;
+        height: 30px;
+        background: linear-gradient(45deg, var(--accent-gold), var(--light-gold));
+        clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+        opacity: 0.1;
+    }
+
+    @media (max-width: 768px) {
+        .messages-container {
+            padding: 0;
+        }
+
+        .page-header {
+            padding: 2rem 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .page-header h1 {
+            font-size: 1.5rem;
+        }
+
+        .card-body {
+            padding: 1.25rem;
+        }
+
+        .badges-section {
+            justify-content: center;
+        }
+    }
+</style>
+
+<div class="messages-container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1><i class="bi bi-envelope"></i> Messages privés</h1>
+    </div>
+
+    <!-- Messages Grid -->
+    <div class="row">
+        {% for message in messages_list %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="message-card {% if message.responded %}responded{% endif %}">
+                <div class="decorative-accent"></div>
+                <div class="card-body">
+                    <!-- Sender Name -->
+                    <h5 class="sender-name">
+                        <i class="bi bi-person-circle"></i>
+                        {{ message.sender_name|default:"Utilisateur inconnu" }}
+                    </h5>
+                    
+                    <!-- Message Content -->
+                    <p class="message-content">
+                        {{ message.message }}
+                    </p>
+                    
+                    <!-- Date -->
+                    <div class="message-date">
+                        <i class="bi bi-calendar3"></i>
+                        Reçu le : {{ message.created_at|date:"d M Y à H:i" }}
+                    </div>
+                    
+                    <!-- Response Section -->
+                    {% if message.responded %}
+                    <div class="response-section">
+                        <div class="response-label">
+                            <i class="bi bi-reply-fill"></i>
+                            Répondu :
+                        </div>
+                        <p class="response-text">{{ message.response_text }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Badges Section -->
+                    <div class="badges-section">
+                        {% if message.intent %}
+                        <span class="badge intent">
+                            <i class="bi bi-bullseye"></i>
+                            {{ message.intent }}
+                        </span>
+                        {% endif %}
+                        
+                        {% if message.sentiment %}
+                        <span class="badge sentiment-{{ message.sentiment }}">
+                            {% if message.sentiment == 'positive' %}
+                                <i class="bi bi-emoji-smile"></i>
+                            {% elif message.sentiment == 'negative' %}
+                                <i class="bi bi-emoji-frown"></i>
+                            {% else %}
+                                <i class="bi bi-emoji-neutral"></i>
+                            {% endif %}
+                            {{ message.sentiment }}
+                        </span>
+                        {% endif %}
+                        
+                        {% if message.urgency %}
+                        <span class="badge urgency">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            {{ message.urgency }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <h3>Aucun message privé</h3>
+                <p>Aucun message privé à afficher pour le moment.<br>Les nouveaux messages apparaîtront ici automatiquement.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

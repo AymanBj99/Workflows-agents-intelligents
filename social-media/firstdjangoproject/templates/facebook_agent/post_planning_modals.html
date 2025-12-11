@@ -1,0 +1,861 @@
+{% extends "facebook_agent/base.html" %}
+
+{% block title %}Planification des Posts{% endblock %}
+
+{% load date_extras %}
+{% load static %}
+{% load page_extras %}
+
+{% block content %}
+    <div class="container-fluid">
+        <h1 class="mb-4">Planification des Posts</h1>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            {% if page and not page|is_viewer:request.user %}
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createPlanModal">
+                <i class="bi bi-plus-circle"></i> Créer un nouveau plan
+            </button>
+            {% endif %}
+            <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#plansListModal">
+                <i class="bi bi-list-ul"></i> Afficher les plans
+            </button>
+        </div>
+
+        {% if plans %}
+            <div class="plans-scroll-wrapper mb-5 d-none">
+                <div class="plans-grid">
+                    {% for plan in plans %}
+                        <div class="plan-card {% if plan.id == current_plan.id %}selected-plan{% endif %}">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">Plan : {{ plan.id }}</h5>
+                                    <div class="plan-dates mb-2">
+                                        <div class="d-flex justify-content-between">
+                                            <span>Début:</span>
+                                            <strong>{{ plan.start_date|date:"d/m/Y" }}</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between">
+                                            <span>Fin:</span>
+                                            <strong>{{ plan.end_date|date:"d/m/Y" }}</strong>
+                                        </div>
+                                    </div>
+                                    <div class="plan-period mb-3">
+                                        <span class="badge bg-info text-dark">
+                                            Période: {{ plan.start_date|days_between:plan.end_date }} jours
+                                        </span>
+                                    </div>
+                                    <div class="plan-stats">
+                                        <small class="text-muted">
+                                            {{ total_posts }} post(s)/jour
+                                            {% if not plan.include_weekends %}
+                                                (weekends exclus)
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-transparent text-center">
+                                    <a href="{% url 'manage_post_planning' plan_id=plan.id %}" 
+                                       class="btn btn-sm {% if plan.id == current_plan.id %}btn-success{% else %}btn-outline-primary{% endif %}">
+                                        <i class="bi bi-eye"></i> Voir les idées
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> Aucun plan de post n'a été créé pour le moment.
+            </div>
+        {% endif %}
+
+        {% if current_plan %}
+            <div class="current-plan-section mb-4 p-4 rounded" style="background-color: #f8f9fa;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2>
+                        <i class="bi bi-calendar-week"></i> Idées de Posts pour le plan du 
+                        {{ current_plan.start_date|date:"d/m/Y" }} au {{ current_plan.end_date|date:"d/m/Y" }}
+                    </h2>
+                    <div>
+                        <span class="badge bg-primary me-2">
+                            {{ ideas|length }} idées générées
+                        </span>
+                    </div>
+                    <div>
+                        {% if page and not page|is_viewer:request.user %}
+                        <form method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce plan entier ? Cette action est irréversible.');" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_plan">
+                            <input type="hidden" name="plan_id" value="{{ current_plan.id }}">
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="bi bi-trash"></i> Supprimer ce plan
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="row g-3 align-items-center">
+                                    <div class="col-md-3">
+                                        <label for="sortSelect" class="form-label">Trier par</label>
+                                        <select id="sortSelect" class="form-select">
+                                            <option value="day-asc">Date (Croissant)</option>
+                                            <option value="day-desc">Date (Décroissant)</option>
+                                            <option value="status">Statut</option>
+                                            <option value="post-asc">Post n° (Croissant)</option>
+                                            <option value="post-desc">Post n° (Décroissant)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="statusFilter" class="form-label">Filtrer par statut</label>
+                                        <select id="statusFilter" class="form-select">
+                                            <option value="all">Tous les statuts</option>
+                                            <option value="pending">En attente</option>
+                                            <option value="accepted">Accepté</option>
+                                            <option value="published">Publié</option>
+                                            <option value="draft">Brouillon</option>
+                                            <option value="suspended">Suspendu</option>
+                                            <option value="modified">Modifié</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="searchInput" class="form-label">Recherche</label>
+                                        <input type="text" id="searchInput" class="form-control" placeholder="Rechercher dans les posts...">
+                                    </div>
+                                    <div class="col-md-3 d-flex align-items-end">
+                                        <button id="resetFilters" class="btn btn-outline-secondary w-100">
+                                            <i class="bi bi-arrow-counterclockwise"></i> Réinitialiser
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                    <div class="d-flex justify-content-end mb-4">
+                    {% if page and not page|is_viewer:request.user %}
+                    <form method="post" class="d-inline me-2" onsubmit="return confirm('Êtes-vous sûr de vouloir régénérer toutes les idées ?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="regenerate_all">
+                        <input type="hidden" name="plan_id" value="{{ current_plan.id }}">
+                        <button type="submit" class="btn btn-warning">
+                            <i class="bi bi-arrow-repeat"></i> Régénérer tout
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#schedulePostsModal">
+                        <i class="bi bi-calendar-check"></i> Accepter et planifier
+                    </button>
+                    {% endif %}
+                </div>
+                
+                <div class="ideas-grid-container">
+                    <div class="row">
+                        {% for idea in ideas %}
+                            <div class="col-md-6 col-lg-12 mb-4 idea-card" 
+                                data-status="{{ idea.status }}" 
+                                data-idea-id="{{ idea.id }}" 
+                                data-day="{{ idea.day|date:'Y-m-d' }}" 
+                                data-number="{{ idea.post_number }}" 
+                                data-idea="{{ idea.idea }}" 
+                                data-content="{{ idea.content|escapejs }}" 
+data-image="{% if idea.image_url %}{% static idea.image_url %}{% else %}None{% endif %}"
+                                data-publish-time="{{ idea.publish_time|date:'H:i' }}">
+                                <div class="card h-100">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h6 class="mb-0 text-truncate">{{ idea.idea|slice:":100" }}</h6>
+                                        <span class="badge {% if idea.status == 'accepted' %}bg-success{% elif idea.status == 'published' %}bg-primary{% elif idea.status == 'pending' %}bg-secondary{% elif idea.status == 'suspended' %}bg-danger{% elif idea.status == 'modified' %}bg-info{% else %}bg-warning{% endif %}">
+                                            {{ idea.get_status_display }}
+                                        </span>
+                                    </div>
+                                    <div class="card-footer bg-transparent d-flex justify-content-between">
+                                        <button class="btn btn-sm btn-outline-primary preview-btn" data-bs-toggle="modal" data-bs-target="#previewModal" data-idea-id="{{ idea.id }}">
+                                            <i class="bi bi-eye"></i> Aperçu
+                                        </button>
+                                        <form method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette idée ?');" class="d-inline">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_one">
+                                            <input type="hidden" name="idea_id" value="{{ idea.id }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i> Supprimer
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle"></i> Aucune idée de post n'a été générée pour ce plan.
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="modal fade" id="plansListModal" tabindex="-1" aria-labelledby="plansListModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header bg-secondary text-white">
+                        <h5 class="modal-title" id="plansListModalLabel">Plans de posts existants</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        {% if plans %}
+                            <div class="list-group">
+                            {% for plan in plans %}
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>
+                                        <strong>Plan : {{ plan.id }}</strong>
+                                        <br>
+                                        <small class="text-muted">
+                                            Du {{ plan.start_date|date:"d/m/Y" }} au {{ plan.end_date|date:"d/m/Y" }}
+                                        </small>
+                                    </span>
+                                    <div class="d-flex align-items-center">
+                                        <span class="badge bg-primary rounded-pill me-2">
+                                            {{ plan.ideas.count }} idées
+                                        </span>
+                                        <form method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce plan ? Cette action est irréversible.');" class="d-inline">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_plan">
+                                            <input type="hidden" name="plan_id" value="{{ plan.id }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                        <a href="{% url 'manage_post_planning' plan_id=plan.id %}" class="btn btn-sm btn-outline-primary ms-2">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info mb-0">
+                                Aucun plan de post n'a été créé pour le moment.
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="createPlanModal" tabindex="-1" aria-labelledby="createPlanModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg" >
+                <div class="modal-content" >
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title" id="createPlanModalLabel">Créer un nouveau plan de posts</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="create_plan">
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="{{ form.user_info.id_for_label }}" class="form-label">{{ form.user_info.label }}</label>
+                                {{ form.user_info }}
+                                <div class="form-text">{{ form.user_info.help_text }}</div>
+                                {% for error in form.user_info.errors %}
+                                    <div class="invalid-feedback d-block">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="{{ form.start_date.id_for_label }}" class="form-label">{{ form.start_date.label }}</label>
+                                    {{ form.start_date }}
+                                    {% for error in form.start_date.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="{{ form.end_date.id_for_label }}" class="form-label">{{ form.end_date.label }}</label>
+                                    {{ form.end_date }}
+                                    {% for error in form.end_date.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="{{ form.post_per_day.id_for_label }}" class="form-label">{{ form.post_per_day.label }}</label>
+                                    {{ form.post_per_day }}
+                                    <div class="form-text">{{ form.post_per_day.help_text }}</div>
+                                    {% for error in form.post_per_day.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6 d-flex align-items-center">
+                                    <div class="form-check">
+                                        {{ form.include_weekends }}
+                                        <label class="form-check-label" for="{{ form.include_weekends.id_for_label }}">
+                                            {{ form.include_weekends.label }}
+                                        </label>
+                                        <div class="form-text">{{ form.include_weekends.help_text }}</div>
+                                        {% for error in form.include_weekends.errors %}
+                                            <div class="invalid-feedback d-block">{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                            <button type="submit" class="btn btn-primary">Générer les idées</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {% if current_plan %}
+            <div class="modal fade" id="schedulePostsModal" tabindex="-1" aria-labelledby="schedulePostsModalLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header bg-success text-white">
+                            <h5 class="modal-title" id="schedulePostsModalLabel">Planifier les publications</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="accept_all">
+                            <input type="hidden" name="plan_id" value="{{ current_plan.id }}">
+                            <div class="modal-body">
+                                <div class="alert alert-info">
+                                    <i class="bi bi-info-circle"></i> Vous êtes sur le point de planifier <strong>{{ ideas|length }}</strong> posts sur <strong>{{ total_days }}</strong> jours.
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="publish_time" class="form-label">Heure de publication</label>
+                                    <input type="time" class="form-control" id="publish_time" name="publish_time" value="09:00" required>
+                                    <div class="form-text">L'heure à laquelle les posts seront publiés chaque jour</div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-success">Confirmer la planification</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+<div class="modal fade" id="previewModal" tabindex="-1" aria-labelledby="previewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title" id="previewModalLabel">Détails et modification du post</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <form id="editPostForm" method="post" enctype="multipart/form-data" action="{% url 'manage_post_planning' plan_id=current_plan.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="idea_id" id="edit-idea-id">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-5 mb-3">
+                            <label class="form-label d-block text-center">Image du post</label>
+                            <div class="d-flex flex-column align-items-center">
+                                <img src="" id="post-image-preview" class="img-fluid rounded mb-2" style="max-height: 400px;">
+                                <div class="d-flex justify-content-around w-100">
+                                    <button type="submit" name="action" value="generate_image" class="btn btn-sm btn-secondary" style="width: 80px;">Générer</button>
+                                    <label for="image-upload" class="btn btn-sm btn-primary" style="width: 80px;">
+                                        Ajouter
+                                        <input type="file" id="image-upload" name="image_file" class="d-none">
+                                    </label>
+                                    <button type="submit" name="action" value="delete_image" class="btn btn-sm btn-danger" style="width: 80px;">Supprimer</button>
+                                    <br>
+                                    <div class="mb-3 d-flex align-items-center">
+                                        <div class="me-3">
+                                            <label for="gallery-select" class="form-label mb-0">Galerie</label>
+                                        </div>
+                                        <div class="custom-select-wrapper" style="width: 130px;">
+                                            <div class="custom-select-trigger form-control">
+                                                <span>-- None --</span>
+                                                <i class="bi bi-caret-down-fill"></i>
+                                            </div>
+                                            <div class="custom-options-container">
+                                                <div class="custom-option" data-value="">
+                                                    <span>-- None --</span>
+                                                </div>
+                                                {% for img in gallery_images %}
+                                                    <div class="custom-option" data-value="{{ img.image.name }}">
+                                                        <img src="{{ img.image.url }}" alt="{{ img.image.name }}" class="option-thumbnail">
+                                                        <!-- <span>{{ img.image.name }}</span> -->
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                            <input type="hidden" id="gallery-select" name="gallery_image">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-7 mb-3">
+                            <div class="mb-3">
+                                <label for="post-title" class="form-label">Titre</label>
+                                <input type="text" class="form-control" id="post-title" name="idea" value="" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="post-content" class="form-label">Contenu</label>
+                                <textarea class="form-control" id="post-content" name="content" rows="12" required></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="post-date" class="form-label">Date</label>
+                                <input type="text" class="form-control" id="post-date" disabled>
+                            </div>
+                            <div class="d-flex justify-content-around">
+                                <button type="submit" name="action" value="regenerate_one" class="btn btn-warning">Régénérer</button>
+                                <button type="submit" name="action" value="suspend_one" class="btn btn-info">Suspendre</button>
+                                <button type="submit" name="action" value="delete_one" class="btn btn-danger">Supprimer</button>
+                                <button type="submit" name="action" value="save_changes" class="btn btn-success">Enregistrer</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+    <style>
+        /* --- MODIFIED STYLES FOR PLAN GRID --- */
+        .plans-container {
+            overflow-x: auto;
+            white-space: nowrap;
+            padding-bottom: 1rem;
+            position: relative;
+        }
+
+        .plans-grid {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 1.5rem;
+        }
+
+        .plan-card {
+            flex: 0 0 auto;
+            width: 260px;
+        }
+        
+        .plan-card.selected-plan .card {
+            border: 2px solid #198754;
+            background-color: #f8fff8;
+        }
+        
+        .plan-card .card {
+            transition: all 0.3s ease;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .plan-card .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .plan-card .card-title {
+            font-size: 1.1rem;
+            color: #0d6efd;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .plan-dates {
+            background-color: #f8f9fa;
+            padding: 8px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        
+        /* Day sections */
+        .day-section {
+            background-color: #fff;
+            padding: 1.5rem;
+            border-radius: 0.8rem;
+            margin-bottom: 2rem;
+            border-left: 5px solid #0d6efd;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Post cards */
+        .card {
+            transition: transform 0.2s;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+        
+        .card-header {
+            background-color: #f8f9fa;
+            font-weight: 500;
+        }
+        
+        .card-text {
+            white-space: pre-line;
+        }
+        
+        .filter-card {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .filter-card .card-body {
+            padding: 1.25rem;
+        }
+
+        .form-label {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        #searchInput {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236c757d' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 16px 16px;
+            padding-right: 2.5rem;
+        }
+
+        /* Style pour les cartes filtrées */
+        .card.col-md-5 {
+            transition: all 0.3s ease;
+        }
+
+        .card.col-md-5[style*="display: none"] {
+            opacity: 0;
+            height: 0;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            overflow: hidden;
+        }
+    
+        .d-flex.justify-content-around.w-100 .btn-sm {
+    height: 50px;
+    width: 80px !important; /* Ensure the width is consistent */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.custom-select-trigger,
+.custom-option {
+    height: 50px;
+    display: flex;
+    align-items: center;
+}
+
+
+        /* Custom Dropdown Styles */
+.custom-select-wrapper {
+    position: relative;
+    width: 100%;
+    z-index: 1051; /* Ensures it appears above other modal elements */
+}
+
+.custom-select-trigger {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    background-color: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 0.25rem;
+    padding: 0.375rem 0.75rem;
+}
+
+.custom-options-container {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    max-height: 250px;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    background-color: white;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    z-index: 1052;
+}
+
+.custom-options-container.show {
+    display: block;
+}
+
+.custom-option {
+    padding: 8px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.custom-option:hover {
+    background-color: #f0f0f0;
+}
+
+.option-thumbnail {
+    width: 90px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 4px;
+}
+    </style>
+
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sortSelect = document.getElementById('sortSelect');
+    const statusFilter = document.getElementById('statusFilter');
+    const searchInput = document.getElementById('searchInput');
+    const resetFilters = document.getElementById('resetFilters');
+    
+    // Corrected selectors
+    const ideaCardsContainer = document.querySelector('.ideas-grid-container'); 
+    const ideaCards = Array.from(document.querySelectorAll('.idea-card'));
+    
+    // Modal elements
+    const previewModal = document.getElementById('previewModal');
+    const postTitleInput = document.getElementById('post-title');
+    const postContentTextarea = document.getElementById('post-content');
+    const postImagePreview = document.getElementById('post-image-preview');
+    const editIdeaIdInput = document.getElementById('edit-idea-id');
+
+    // Form elements
+    const editPostForm = document.getElementById('editPostForm');
+    const imageUpload = document.getElementById('image-upload');
+    const gallerySelectHiddenInput = document.getElementById('gallery-select');
+
+    // Custom Dropdown elements
+    const customSelectWrapper = document.querySelector('.custom-select-wrapper');
+    const customSelectTrigger = document.querySelector('.custom-select-trigger');
+    const customOptionsContainer = document.querySelector('.custom-options-container');
+    const customOptions = document.querySelectorAll('.custom-option');
+
+    // Function to safely unescape HTML entities from data attributes
+    function unescapeHtml(html) {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        return doc.documentElement.textContent;
+    }
+    
+    // Function to normalize status text for filtering
+    function normalizeStatus(statusText) {
+        return statusText.toLowerCase()
+            .replace('é', 'e')
+            .replace('è', 'e')
+            .trim();
+    }
+    
+    // Custom gallery dropdown logic
+    if (customSelectTrigger) {
+        customSelectTrigger.addEventListener('click', function() {
+            customOptionsContainer.classList.toggle('show');
+        });
+    }
+
+    customOptions.forEach(option => {
+        option.addEventListener('click', function() {
+            const selectedValue = this.dataset.value;
+            
+            // Update the hidden input's value
+            gallerySelectHiddenInput.value = selectedValue;
+
+            // Update the trigger's content and hide the dropdown
+            customOptionsContainer.classList.remove('show');
+            customSelectTrigger.innerHTML = ''; // Clear existing content
+
+            if (selectedValue) {
+                // Clone the image from the selected option and add it to the trigger
+                const selectedImage = this.querySelector('img').cloneNode(true);
+                customSelectTrigger.appendChild(selectedImage);
+                // Set the src of the main preview image
+                postImagePreview.src = selectedImage.src; 
+                postImagePreview.style.display = 'block';
+            } else {
+                // If "-- None --" is selected, just show the text and icon
+                customSelectTrigger.innerHTML = '<span>-- None --</span><i class="bi bi-caret-down-fill"></i>';
+                postImagePreview.style.display = 'none';
+            }
+
+            // Reset the file input to avoid conflicts
+            imageUpload.value = '';
+        });
+    });
+
+    // Hide dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+        if (customSelectWrapper && !customSelectWrapper.contains(e.target)) {
+            customOptionsContainer.classList.remove('show');
+        }
+    });
+
+    function applyFilters() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const statusValue = statusFilter.value;
+        
+        ideaCards.forEach(card => {
+            const cardTitle = card.querySelector('h6')?.textContent.toLowerCase() || '';
+            const cardStatusBadge = card.querySelector('.badge');
+            const cardStatus = cardStatusBadge ? normalizeStatus(cardStatusBadge.textContent) : '';
+            const cardDay = card.dataset.day.toLowerCase();
+            const cardPostNumber = card.dataset.number;
+            
+            const matchesSearch = searchTerm === '' || 
+                cardTitle.includes(searchTerm) || 
+                cardDay.includes(searchTerm) || 
+                cardStatus.includes(searchTerm) ||
+                `post ${cardPostNumber}`.includes(searchTerm);
+            
+            const matchesStatus = statusValue === 'all' || 
+            (statusValue === 'published' && cardStatus.includes('publié')) || 
+                (statusValue === 'pending' && cardStatus.includes('en attente')) || 
+                (statusValue === 'accepted' && cardStatus.includes('accepte')) || 
+                (statusValue === 'regenerated' && cardStatus.includes('régénéré') || cardStatus.includes('regénere')) ||
+                (statusValue === 'draft' && cardStatus.includes('brouillon')) ||
+                (statusValue === 'suspended' && cardStatus.includes('suspendu')) ||
+                (statusValue === 'modified' && cardStatus.includes('modifié'));
+            
+            if (matchesSearch && matchesStatus) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        sortIdeas();
+    }
+    
+    function sortIdeas() {
+        const sortValue = sortSelect.value;
+        
+        ideaCards.sort((a, b) => {
+            try {
+                const aDate = new Date(a.dataset.day);
+                const bDate = new Date(b.dataset.day);
+                
+                const aStatus = normalizeStatus(a.dataset.status);
+                const bStatus = normalizeStatus(b.dataset.status);
+                
+                const aPostNum = parseInt(a.dataset.number);
+                const bPostNum = parseInt(b.dataset.number);
+                
+                switch(sortValue) {
+                    case 'day-asc':
+                        return aDate - bDate;
+                    case 'day-desc':
+                        return bDate - aDate;
+                    case 'status':
+                        return aStatus.localeCompare(bStatus);
+                    case 'post-asc':
+                        return aPostNum - bPostNum;
+                    case 'post-desc':
+                        return bPostNum - aPostNum;
+                    default:
+                        return 0;
+                }
+            } catch (e) {
+                console.error('Erreur lors du tri:', e);
+                return 0;
+            }
+        });
+        
+        const rowContainer = ideaCardsContainer.querySelector('.row');
+        ideaCards.forEach(card => {
+            rowContainer.appendChild(card);
+        });
+    }
+    
+    // Event listeners
+    sortSelect.addEventListener('change', applyFilters);
+    statusFilter.addEventListener('change', applyFilters);
+    searchInput.addEventListener('input', applyFilters);
+    
+    resetFilters.addEventListener('click', function() {
+        sortSelect.value = 'day-asc';
+        statusFilter.value = 'all';
+        searchInput.value = '';
+        applyFilters();
+    });
+    
+    // Preview button click handler
+    document.querySelectorAll('.preview-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const card = this.closest('.idea-card');
+            const imageUrl = card.dataset.image;
+            
+            // Populate modal fields
+            postTitleInput.value = unescapeHtml(card.dataset.idea);
+            postContentTextarea.value = unescapeHtml(card.dataset.content);
+            editIdeaIdInput.value = card.dataset.ideaId;
+            document.getElementById('post-date').value = card.dataset.day;
+
+            // Reset inputs and gallery before setting new values
+            imageUpload.value = '';
+            gallerySelectHiddenInput.value = '';
+            customSelectTrigger.innerHTML = '<span>-- None --</span><i class="bi bi-caret-down-fill"></i>';
+            
+            // Check if an image URL exists
+            if (imageUrl && imageUrl !== 'None') {
+                postImagePreview.src = imageUrl;
+                postImagePreview.style.display = 'block';
+
+                // Find the corresponding gallery option by matching the full image URL
+                const matchingOption = Array.from(customOptions).find(option => {
+                    const optionImg = option.querySelector('img');
+                    return optionImg && optionImg.src === imageUrl;
+                });
+                
+                if (matchingOption) {
+                    gallerySelectHiddenInput.value = matchingOption.dataset.value;
+                    const optionThumbnail = matchingOption.querySelector('img').cloneNode(true);
+                    customSelectTrigger.innerHTML = '';
+                    customSelectTrigger.appendChild(optionThumbnail);
+                } else {
+                    // No matching gallery image found, reset the gallery dropdown
+                    gallerySelectHiddenInput.value = '';
+                    customSelectTrigger.innerHTML = '<span>-- None --</span><i class="bi bi-caret-down-fill"></i>';
+                }
+            } else {
+                postImagePreview.src = '';
+                postImagePreview.style.display = 'none';
+            }
+        });
+    });
+
+    // Handle image preview from file upload
+    imageUpload.addEventListener('change', function(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                postImagePreview.src = e.target.result;
+                postImagePreview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        } else {
+            postImagePreview.style.display = 'none';
+        }
+        gallerySelectHiddenInput.value = '';
+        customSelectTrigger.innerHTML = '<span>-- None --</span><i class="bi bi-caret-down-fill"></i>';
+    });
+    
+    applyFilters();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,235 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Exécution #{{ execution.id }}{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <div class="page-title">
+        <h1 style="display: flex; align-items: center; gap: 0.75rem;">
+            Exécution #{{ execution.id }}
+            {% if execution.state == 'COMPLETED' %}
+            <span class="badge badge-success">
+                <i data-lucide="check-circle" style="width: 14px; height: 14px;"></i>
+                Terminé
+            </span>
+            {% elif execution.state == 'RUNNING' %}
+            <span class="badge badge-warning">
+                <i data-lucide="loader" style="width: 14px; height: 14px;"></i>
+                En cours
+            </span>
+            {% elif execution.state == 'FAILED' %}
+            <span class="badge badge-danger">
+                <i data-lucide="x-circle" style="width: 14px; height: 14px;"></i>
+                Échec
+            </span>
+            {% else %}
+            <span class="badge badge-primary">
+                <i data-lucide="clock" style="width: 14px; height: 14px;"></i>
+                En attente
+            </span>
+            {% endif %}
+        </h1>
+        <p>Workflow: {{ execution.workflow.name }}</p>
+    </div>
+    <a href="{% url 'executions' %}" class="btn btn-secondary">
+        <i data-lucide="arrow-left" style="width: 18px; height: 18px;"></i>
+        Retour
+    </a>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid fade-in" style="animation-delay: 0.1s;">
+    <div class="stat-card">
+        <div class="stat-icon primary">
+            <i data-lucide="message-square"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ execution.context.fetch_messages.count|default:0 }}</h3>
+            <p>Messages traités</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon success">
+            <i data-lucide="user-check"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ execution.context.extract_leads.count|default:0 }}</h3>
+            <p>Leads extraits</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon warning">
+            <i data-lucide="send"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ execution.context.send_to_crm.sent_count|default:0 }}</h3>
+            <p>Envoyés au CRM</p>
+        </div>
+    </div>
+</div>
+
+<!-- Leads extraits -->
+{% if execution.context.extract_leads.leads %}
+<div class="card fade-in" style="animation-delay: 0.2s; margin-bottom: 2rem;">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i data-lucide="users" style="width: 20px; height: 20px;"></i>
+            Leads Extraits
+        </h3>
+    </div>
+
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Téléphone</th>
+                    <th>Source</th>
+                    <th>Message</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lead in execution.context.extract_leads.leads %}
+                <tr>
+                    <td style="font-weight: 600;">{{ lead.sender_name }}</td>
+                    <td>
+                        {% if lead.email %}
+                        <span style="color: var(--success);">{{ lead.email }}</span>
+                        {% else %}
+                        <span style="color: var(--text-muted);">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if lead.phone %}
+                        <span style="color: var(--primary-light);">{{ lead.phone }}</span>
+                        {% else %}
+                        <span style="color: var(--text-muted);">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-primary">{{ lead.source }}</span>
+                    </td>
+                    <td style="max-width: 300px; color: var(--text-secondary);">
+                        {{ lead.message|truncatechars:50 }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Timeline d'exécution -->
+<div class="card fade-in" style="animation-delay: 0.3s;">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i data-lucide="git-branch" style="width: 20px; height: 20px;"></i>
+            Pipeline d'Exécution
+        </h3>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 1rem; padding: 1rem;">
+        <!-- Step 1: Fetch Messages -->
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <div
+                style="width: 48px; height: 48px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.1)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--success);">
+                <i data-lucide="check" style="width: 24px; height: 24px;"></i>
+            </div>
+            <div style="flex: 1;">
+                <div style="font-weight: 600; margin-bottom: 0.25rem;">1. Fetch Messages</div>
+                <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                    Agent: <code
+                        style="background: var(--bg-glass); padding: 0.125rem 0.5rem; border-radius: 4px;">facebook_messenger</code>
+                    → {{ execution.context.fetch_messages.count|default:0 }} messages récupérés
+                </div>
+            </div>
+        </div>
+
+        <div style="width: 2px; height: 24px; background: var(--border-color); margin-left: 23px;"></div>
+
+        <!-- Step 2: Extract Leads -->
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <div
+                style="width: 48px; height: 48px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.1)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--success);">
+                <i data-lucide="check" style="width: 24px; height: 24px;"></i>
+            </div>
+            <div style="flex: 1;">
+                <div style="font-weight: 600; margin-bottom: 0.25rem;">2. Extract Leads</div>
+                <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                    Agent: <code
+                        style="background: var(--bg-glass); padding: 0.125rem 0.5rem; border-radius: 4px;">lead_extractor</code>
+                    → {{ execution.context.extract_leads.count|default:0 }} leads extraits (emails, téléphones)
+                </div>
+            </div>
+        </div>
+
+        <div style="width: 2px; height: 24px; background: var(--border-color); margin-left: 23px;"></div>
+
+        <!-- Step 3: Send to CRM -->
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <div
+                style="width: 48px; height: 48px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.1)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--success);">
+                <i data-lucide="check" style="width: 24px; height: 24px;"></i>
+            </div>
+            <div style="flex: 1;">
+                <div style="font-weight: 600; margin-bottom: 0.25rem;">3. Send to CRM</div>
+                <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                    Agent: <code
+                        style="background: var(--bg-glass); padding: 0.125rem 0.5rem; border-radius: 4px;">crm_sender</code>
+                    → {{ execution.context.send_to_crm.sent_count|default:0 }} leads envoyés
+                    {% if execution.context.send_to_crm.success %}
+                    <span class="badge badge-success" style="margin-left: 0.5rem;">Succès</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Infos techniques -->
+<div class="card fade-in" style="animation-delay: 0.4s; margin-top: 2rem;">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i data-lucide="info" style="width: 20px; height: 20px;"></i>
+            Informations Techniques
+        </h3>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+        <div style="background: var(--bg-glass); padding: 1rem; border-radius: var(--radius-md);">
+            <div
+                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">
+                Démarré</div>
+            <div>{{ execution.started_at|date:"d/m/Y H:i:s"|default:"-" }}</div>
+        </div>
+        <div style="background: var(--bg-glass); padding: 1rem; border-radius: var(--radius-md);">
+            <div
+                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">
+                Terminé</div>
+            <div>{{ execution.finished_at|date:"d/m/Y H:i:s"|default:"-" }}</div>
+        </div>
+        <div style="background: var(--bg-glass); padding: 1rem; border-radius: var(--radius-md);">
+            <div
+                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">
+                Workflow</div>
+            <div>{{ execution.workflow.name }}</div>
+        </div>
+        <div style="background: var(--bg-glass); padding: 1rem; border-radius: var(--radius-md);">
+            <div
+                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">
+                Statut</div>
+            <div>{{ execution.state }}</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

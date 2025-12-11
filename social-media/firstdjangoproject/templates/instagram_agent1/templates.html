@@ -1,0 +1,89 @@
+{% extends 'instagram_agent/base.html' %}
+
+{% block title %}Gérer les Templates de Réponse{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Ajouter un Template</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{% url 'ig_manage_templates' %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="category" class="form-label">Catégorie (Intent)</label>
+                            <select name="category" class="form-select" required>
+                                <option value="question">Question</option>
+                                <option value="appointment">Rendez-vous</option>
+                                <option value="purchase">Achat</option>
+                                <option value="feedback">Feedback</option>
+                                <option value="positive">Positif</option>
+                                <option value="other">Autre</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="label" class="form-label">Label</label>
+                            <input type="text" name="label" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="message_template" class="form-label">Message</label>
+                            <textarea name="message_template" class="form-control" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="cta_url" class="form-label">URL d'Appel à l'Action (Optionnel)</label>
+                            <input type="url" name="cta_url" class="form-control">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Ajouter</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <h4>Templates Existants</h4>
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Catégorie</th>
+                            <th>Label</th>
+                            <th>URL</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tpl in templates %}
+                        <tr>
+                            <td><span class="badge bg-secondary">{{ tpl.get_category_display }}</span></td>
+                            <td>{{ tpl.label }}</td>
+                            <td><a href="{{ tpl.cta_url }}" target="_blank">{{ tpl.cta_url|truncatechars:30 }}</a></td>
+                            <td>
+                                {% if tpl.active %}
+                                    <span class="badge bg-success">Actif</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Inactif</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'ig_toggle_template' tpl.id %}" class="btn btn-sm btn-warning">
+                                    {% if tpl.active %}Désactiver{% else %}Activer{% endif %}
+                                </a>
+                                <a href="{% url 'ig_delete_template' tpl.id %}" class="btn btn-sm btn-danger">Supprimer</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center">Aucun template trouvé.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

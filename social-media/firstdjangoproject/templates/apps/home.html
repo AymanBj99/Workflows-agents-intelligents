@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Media Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Open Sans', sans-serif;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #f8fafb 0%, #e8f5f1 100%);
+        }
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(61, 145, 119, 0.15);
+        }
+    </style>
+</head>
+<body class="gradient-bg text-gray-800">
+
+    <div class="container mx-auto p-6 lg:p-10 max-w-7xl">
+        <header class="bg-white rounded-2xl shadow-lg p-6 mb-8 border border-gray-100">
+            <div class="flex flex-col lg:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="bg-gradient-to-br from-[#3d9177] to-[#034c3c] w-14 h-14 rounded-xl flex items-center justify-center">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold text-[#034c3c]">Social Media Manager</h1>
+                        <p class="text-sm text-gray-500">Al Mada Foundation</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    {% if user.is_authenticated %}
+                        {% if is_admin_on_any_page %}
+                            <button onclick="toggleModal('emailSettingsModal')" class="bg-white border-2 border-gray-200 hover:border-[#3d9177] hover:bg-gray-50 text-gray-700 font-semibold py-2.5 px-5 rounded-xl transition-all duration-300 flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                                </svg>
+                                Email Settings
+                            </button>
+                            <button onclick="openAddModal()" class="bg-gradient-to-r from-[#3d9177] to-[#034c3c] hover:from-[#369177] hover:to-[#023a2e] text-white font-semibold py-2.5 px-5 rounded-xl transition-all duration-300 shadow-lg shadow-[#3d9177]/30 flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                Add New Page
+                            </button>
+                        {% endif %}
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2.5 px-5 rounded-xl transition-all duration-300 flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                                </svg>
+                                Logout
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </header>
+
+        {% if messages %}
+            <div class="mb-6 space-y-3">
+            {% for message in messages %}
+                <div class="p-4 rounded-xl {% if message.tags == 'success' %}bg-green-50 border border-green-200 text-green-800{% elif message.tags == 'error' %}bg-red-50 border border-red-200 text-red-800{% else %}bg-blue-50 border border-blue-200 text-blue-800{% endif %} flex items-center gap-3" role="alert">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>{{ message }}</span>
+                </div>
+            {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="bg-white rounded-2xl shadow-lg p-8 mb-8 border border-gray-100">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-bold text-[#034c3c] mb-2">Platform Management</h2>
+                <p class="text-gray-600">Select a platform to manage your social media presence</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+                {% if 'instagram' in configured_platforms %}
+                <a href="#" class="card-hover group block p-6 bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200 rounded-2xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-gradient-to-br from-purple-500 to-pink-500 w-14 h-14 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                            </svg>
+                        </div>
+                        <span class="text-purple-600 font-semibold">Active</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-1">Instagram</h3>
+                    <p class="text-gray-600 text-sm">Manage your Instagram content</p>
+                </a>
+                {% else %}
+                <button onclick="toggleModal('notConfiguredModal')" class="card-hover group block p-6 bg-gray-50 border-2 border-gray-200 rounded-2xl text-left">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-gray-300 w-14 h-14 rounded-xl flex items-center justify-center">
+                            <svg class="w-8 h-8 text-gray-500" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                            </svg>
+                        </div>
+                        <span class="text-gray-500 font-semibold text-sm">Not Configured</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-600 mb-1">Instagram</h3>
+                    <p class="text-gray-500 text-sm">Click to configure</p>
+                </button>
+                {% endif %}
+                
+                {% if 'facebook' in configured_platforms %}
+                <a href="#" class="card-hover group block p-6 bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-200 rounded-2xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-blue-600 w-14 h-14 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                            </svg>
+                        </div>
+                        <span class="text-blue-600 font-semibold">Active</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-1">Facebook</h3>
+                    <p class="text-gray-600 text-sm">Manage your Facebook page</p>
+                </a>
+                {% else %}
+                <button onclick="toggleModal('notConfiguredModal')" class="card-hover group block p-6 bg-gray-50 border-2 border-gray-200 rounded-2xl text-left">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-gray-300 w-14 h-14 rounded-xl flex items-center justify-center">
+                            <svg class="w-8 h-8 text-gray-500" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                            </svg>
+                        </div>
+                        <span class="text-gray-500 font-semibold text-sm">Not Configured</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-600 mb-1">Facebook</h3>
+                    <p class="text-gray-500 text-sm">Click to configure</p>
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-[#034c3c]">Configured Pages</h2>
+                <span class="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+                    {% if pages_with_roles %}{{ pages_with_roles|length }} page{% if pages_with_roles|length != 1 %}s{% endif %}{% else %}0 pages{% endif %}
+                </span>
+            </div>
+            
+            {% if pages_with_roles %}
+                <div class="space-y-4">
+                    {% for item in pages_with_roles %}
+                        <div class="card-hover flex flex-col sm:flex-row items-start sm:items-center justify-between bg-gradient-to-r from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 gap-4">
+                            <div class="flex items-center gap-4 flex-1">
+                                <div class="bg-gradient-to-br from-[#3d9177] to-[#034c3c] w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0">
+                                    <span class="text-white font-bold text-lg">{{ item.page.name|first|upper }}</span>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-lg text-gray-800">{{ item.page.name }}</p>
+                                    <div class="flex items-center gap-2 text-sm">
+                                        <span class="text-gray-500">{{ item.page.get_platform_display }}</span>
+                                        <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
+                                        <span class="text-green-600 font-medium">Active</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-2 w-full sm:w-auto">
+                                {% if item.page.platform == 'instagram' %}
+                                <!-- <a href="/instagram/{{ item.page.pk }}/" -->
+                                <a href="#"
+                                class="flex-1 sm:flex-none bg-gradient-to-r from-[#3d9177] to-[#034c3c] hover:from-[#369177] hover:to-[#023a2e] text-white font-semibold py-2 px-4 rounded-lg transition-all text-center">
+                                    Open
+                                </a>
+                                {% elif item.page.platform == 'facebook' %}
+                                <a href="/facebook/{{ item.page.pk }}/"
+                                class="flex-1 sm:flex-none bg-gradient-to-r from-[#3d9177] to-[#034c3c] hover:from-[#369177] hover:to-[#023a2e] text-white font-semibold py-2 px-4 rounded-lg transition-all text-center">
+                                    Open
+                                </a>
+                                {% endif %}
+                                {% if item.role == 'admin' %}
+                                <button onclick="openEditModal('{{ item.page.pk }}', '{{ item.page.platform }}', '{{ item.page.name }}', '{{ item.page.page_id }}', `{{ item.page.access_token }}`, '{{ item.page.app_id }}', '{{ item.page.app_secret }}')" 
+                                    class="flex-1 sm:flex-none bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2 px-4 rounded-lg transition-all">
+                                    Edit
+                                </button>
+                                <button onclick="openDeleteModal('{{ item.page.pk }}', '{{ item.page.name }}')" 
+                                    class="flex-1 sm:flex-none bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg transition-all">
+                                    Delete
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-16 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300">
+                    <svg class="w-16 h-16 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <p class="text-gray-600 font-semibold mb-2">No pages configured yet</p>
+                    <p class="text-gray-500 text-sm">Click "Add New Page" to get started with social media management</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div id="pageFormModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl transform transition-all max-h-[90vh] overflow-y-auto">
+            <div class="bg-gradient-to-r from-[#3d9177] to-[#034c3c] p-6 rounded-t-2xl">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                        </div>
+                        <h3 id="modalTitle" class="text-2xl font-bold text-white">Add a New Social Page</h3>
+                    </div>
+                    <button type="button" onclick="toggleModal('pageFormModal')" class="text-white hover:bg-white hover:bg-opacity-20 p-2 rounded-lg transition-all">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-8">
+                <form id="pageForm" method="POST" action="" class="space-y-6">
+                    {% csrf_token %}
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="md:col-span-2">
+                            <label for="id_platform" class="block mb-2 text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-[#3d9177]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                                </svg>
+                                Platform
+                            </label>
+                            <select id="id_platform" name="platform" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:border-[#3d9177] focus:ring-2 focus:ring-[#3d9177] focus:ring-opacity-20 outline-none transition-all bg-white">
+                                <option value="">Select a platform</option>
+                                <option value="instagram">Instagram</option>
+                                <option value="facebook">Facebook</option>
+                            </select>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label for="id_name" class="block mb-2 text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-[#3d9177]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                                </svg>
+                                Page Name
+                            </label>
+                            <input type="text" id="id_name" name="name" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:border-[#3d9177] focus:ring-2 focus:ring-[#3d9177] focus:ring-opacity-20 outline-none transition-all" placeholder="e.g., My Business Page">
+                        </div>
+                        
+                        <div>
+                            <label for="id_page_id" class="block mb-2 text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-[#3d9177]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
+                                </svg>
+                                Page ID
+                            </label>
+                            <input type="text" id="id_page_id" name="page_id" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:border-[#3d9177] focus:ring-2 focus:ring-[#3d9177] focus:ring-opacity-20 outline-none transition-all" placeholder="Enter Page ID">
+                        </div>
+                        
+                        <div>
+                            <label for="id_access_token" class="block mb-2 text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-[#3d9177]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                                </svg>
+                                Access Token
+                            </label>
+                            <input type="password" id="id_access_token" name="access_token" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:border-[#3d9177] focus:ring-2 focus:ring-[#3d9177] focus:ring-opacity-20 outline-none transition-all" placeholder="Enter Access Token">
+                        </div>
+                        
+                        <div>
+                            <label for="id_app_id" class="block mb-2 text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-[#3d9177]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                                </svg>
+                                App ID
+                            </label>
+                            <input type="text" id="id_app_id" name="app_id" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:border-[#3d9177] focus:ring-2 focus:ring-[#3d9177] focus:ring-opacity-20 outline-none transition-all" placeholder="Enter App ID">
+                        </div>
+                        
+                        <div>
+                            <label for="id_app_secret" class="block mb-2 text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-[#3d9177]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                </svg>
+                                App Secret
+                            </label>
+                            <input type="password" id="id_app_secret" name="app_secret" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:border-[#3d9177] focus:ring-2 focus:ring-[#3d9177] focus:ring-opacity-20 outline-none transition-all" placeholder="Enter App Secret">
+                        </div>
+                    </div>
+                    
+                    <div class="bg-blue-50 border-l-4 border-[#3d9177] p-4 rounded-lg">
+                        <div class="flex items-start gap-3">
+                            <svg class="w-5 h-5 text-[#3d9177] flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                            </svg>
+                            <div class="text-sm text-gray-700">
+                                <p class="font-semibold mb-1">Important Information</p>
+                                <p>Make sure you have the correct credentials from your social media platform's developer settings before submitting this form.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end gap-3 mt-8 pt-6 border-t border-gray-200">
+                        <button type="button" onclick="toggleModal('pageFormModal')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-3 px-6 rounded-xl transition-all flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                            Cancel
+                        </button>
+                        <button id="modalSubmitButton" type="submit" class="bg-gradient-to-r from-[#3d9177] to-[#034c3c] hover:from-[#369177] hover:to-[#023a2e] text-white font-semibold py-3 px-6 rounded-xl transition-all shadow-lg shadow-[#3d9177]/30 flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            Save Page
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="deleteConfirmModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl text-center max-w-md">
+            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold mb-3 text-gray-900">Confirm Deletion</h3>
+            <p class="text-gray-600 mb-6">Are you sure you want to delete <strong id="deletePageName" class="text-red-600"></strong>?<br><span class="text-sm">This action cannot be undone.</span></p>
+            <form id="deleteForm" method="POST" action="">
+                {% csrf_token %}
+                <div class="flex justify-center gap-3 mt-6">
+                    <button type="button" onclick="toggleModal('deleteConfirmModal')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 px-5 rounded-xl transition-all">Cancel</button>
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-5 rounded-xl transition-all shadow-lg shadow-red-600/30">Yes, Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="notConfiguredModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl text-center max-w-md">
+            <div class="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold mb-3 text-gray-900">Page Not Configured</h3>
+            <p class="text-gray-600 mb-6">This platform has not been set up yet.<br><span class="text-sm">Please add a page using the "Add New Page" button.</span></p>
+            <button onclick="toggleModal('notConfiguredModal')" class="bg-gradient-to-r from-[#3d9177] to-[#034c3c] hover:from-[#369177] hover:to-[#023a2e] text-white font-semibold py-2.5 px-6 rounded-xl transition-all shadow-lg shadow-[#3d9177]/30">Got it</button>
+        </div>
+    </div>
+
+    <div id="emailSettingsModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-lg">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-12 h-12 bg-[#3d9177] bg-opacity-10 rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6 text-[#034c3c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <h3 class="text-2xl font-bold text-[#034c3c]">Email Notification Settings</h3>
+            </div>
+            
+            <p class="text-gray-600 mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100">
+                Enter the email address where you would like to receive notifications for new appointments and daily reminders.
+            </p>
+            
+            <form method="POST" action="{% url 'configure_email' %}" class="space-y-5">
+                {% csrf_token %}
+                
+                <div>
+                    <label for="{{ email_form.recipient_email.id_for_label }}" class="block mb-2 text-sm font-semibold text-gray-700">{{ email_form.recipient_email.label }}</label>
+                    <input type="email" name="recipient_email" id="{{ email_form.recipient_email.id_for_label }}" 
+                           class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-[#3d9177] focus:ring-2 focus:ring-[#3d9177] focus:ring-opacity-20 outline-none transition-all"
+                           placeholder="your.email@example.com">
+                    {% if email_form.recipient_email.errors %}
+                        <p class="mt-2 text-sm text-red-600 flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                            </svg>
+                            {{ email_form.recipient_email.errors|first }}
+                        </p>
+                    {% endif %}
+                </div>
+
+                <div class="flex justify-end gap-3 mt-8 pt-6 border-t border-gray-200">
+                    <button type="button" onclick="toggleModal('emailSettingsModal')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 px-5 rounded-xl transition-all">Cancel</button>
+                    <button type="submit" class="bg-gradient-to-r from-[#3d9177] to-[#034c3c] hover:from-[#369177] hover:to-[#023a2e] text-white font-semibold py-2.5 px-5 rounded-xl transition-all shadow-lg shadow-[#3d9177]/30">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const pageFormModal = document.getElementById('pageFormModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const pageForm = document.getElementById('pageForm');
+        const modalSubmitButton = document.getElementById('modalSubmitButton');
+
+        function toggleModal(modalID) {
+            document.getElementById(modalID).classList.toggle('hidden');
+        }
+
+        function openAddModal() {
+            pageForm.reset();
+            modalTitle.innerText = 'Add a New Social Page';
+            pageForm.action = "{% url 'home' %}";
+            modalSubmitButton.innerText = 'Save Page';
+            modalSubmitButton.className = 'bg-gradient-to-r from-[#3d9177] to-[#034c3c] hover:from-[#369177] hover:to-[#023a2e] text-white font-semibold py-2.5 px-5 rounded-xl transition-all shadow-lg shadow-[#3d9177]/30';
+            toggleModal('pageFormModal');
+        }
+
+        function openEditModal(pk, platform, name, page_id, access_token, app_id, app_secret) {
+            pageForm.reset();
+            modalTitle.innerText = `Edit '${name}'`;
+            pageForm.action = `/edit/${pk}/`;
+            modalSubmitButton.innerText = 'Save Changes';
+            modalSubmitButton.className = 'bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 px-5 rounded-xl transition-all shadow-lg shadow-amber-500/30';
+            
+            // Populate form fields
+            document.getElementById('id_platform').value = platform;
+            document.getElementById('id_name').value = name;
+            document.getElementById('id_page_id').value = page_id;
+            document.getElementById('id_access_token').value = access_token.trim();
+            document.getElementById('id_app_id').value = app_id;
+            document.getElementById('id_app_secret').value = app_secret;
+
+            toggleModal('pageFormModal');
+        }
+
+        function openDeleteModal(pk, name) {
+            document.getElementById('deletePageName').innerText = `"${name}"`;
+            document.getElementById('deleteForm').action = `/delete/${pk}/`;
+            toggleModal('deleteConfirmModal');
+        }
+
+        // This block runs if the page is reloaded after a failed edit submission
+        document.addEventListener('DOMContentLoaded', function() {
+            {% if edit_form and edit_page_pk %}
+                modalTitle.innerText = `Edit '${'{{ edit_form.instance.name }}'}'`;
+                pageForm.action = `/edit/{{ edit_page_pk }}/`;
+                modalSubmitButton.innerText = 'Save Changes';
+                modalSubmitButton.className = 'bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 px-5 rounded-xl transition-all shadow-lg shadow-amber-500/30';
+                toggleModal('pageFormModal');
+            {% endif %}
+        });
+    </script>
+</body>
+</html>

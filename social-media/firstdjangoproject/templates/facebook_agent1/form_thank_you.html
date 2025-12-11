@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merci !</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-green: #4a9b7e;
+            --light-green: #6bb59c;
+            --dark-green: #3a7d63;
+            --accent-gold: #c8a882;
+            --light-gold: #d4b894;
+            --background: #fafbfc;
+            --card-white: #ffffff;
+            --text-dark: #2d3748;
+            --text-muted: #718096;
+            --border-light: #e2e8f0;
+            --shadow-light: rgba(0, 0, 0, 0.05);
+            --shadow-medium: rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--background);
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            position: relative;
+            overflow-x: hidden;
+            padding: 2rem 1rem;
+        }
+
+        /* Green Arabic Motifs Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(74, 155, 126, 0.06) 0%, transparent 60%),
+                radial-gradient(circle at 80% 20%, rgba(74, 155, 126, 0.04) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(74, 155, 126, 0.05) 0%, transparent 55%);
+            z-index: -2;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%234a9b7e' fill-opacity='0.025'%3E%3Cpath d='M40 40c0-22.091 17.909-40 40-40v80c-22.091 0-40-17.909-40-40zM0 40c0 22.091 17.909 40 40 40V0C17.909 0 0 17.909 0 40z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%234a9b7e' fill-opacity='0.02'%3E%3Cpath d='M30 30l30-30v60l-30-30zM0 30l30 30V0L0 30z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            background-position: 0 0, 40px 40px;
+            z-index: -1;
+        }
+
+        .thank-you-card {
+            background: var(--card-white);
+            border-radius: 24px;
+            box-shadow: 0 12px 40px var(--shadow-medium);
+            border: 1px solid rgba(74, 155, 126, 0.1);
+            max-width: 700px;
+            width: 100%;
+            overflow: hidden;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        .card-header-section {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+            color: white;
+            text-align: center;
+            padding: 3rem 2rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-header-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -30%;
+            width: 60%;
+            height: 200%;
+            background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='white' fill-opacity='0.1'%3E%3Cpath d='M20 20c0-11.046 8.954-20 20-20v40c-11.046 0-20-8.954-20-20z'/%3E%3C/g%3E%3C/svg%3E");
+            transform: rotate(25deg);
+        }
+
+        .success-icon {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 2.5rem;
+            color: white;
+            position: relative;
+            z-index: 2;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 2.2rem;
+            margin: 0 0 1rem 0;
+            position: relative;
+            z-index: 2;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card-subtitle {
+            font-size: 1.1rem;
+            opacity: 0.95;
+            position: relative;
+            z-index: 2;
+            margin: 0;
+            font-weight: 500;
+        }
+
+        .card-body-section {
+            padding: 2.5rem;
+        }
+
+        .badge-container {
+            background: linear-gradient(135deg, rgba(74, 155, 126, 0.05) 0%, rgba(200, 168, 130, 0.05) 100%);
+            border: 2px solid rgba(74, 155, 126, 0.15);
+            border-radius: 16px;
+            padding: 2rem;
+            margin: 2rem 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .badge-container::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 2rem;
+            right: 2rem;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+            opacity: 0.3;
+        }
+
+        .badge-title {
+            color: var(--primary-green);
+            font-weight: 700;
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .badge-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            border: 2px solid var(--border-light);
+            background-color: white;
+            box-shadow: 0 4px 15px var(--shadow-light);
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+            border: none;
+            padding: 1rem 2rem;
+            font-weight: 600;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(74, 155, 126, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(74, 155, 126, 0.4);
+            background: linear-gradient(135deg, var(--dark-green) 0%, var(--primary-green) 100%);
+        }
+
+        .btn-outline-secondary {
+            color: var(--text-muted);
+            border-color: var(--border-light);
+            border-width: 2px;
+            padding: 0.875rem 1.5rem;
+            font-weight: 500;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-outline-secondary:hover {
+            background: var(--primary-green);
+            border-color: var(--primary-green);
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        .decorative-accent {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(45deg, var(--accent-gold), var(--light-gold));
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+            opacity: 0.1;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem 0.5rem;
+            }
+            
+            .card-header-section {
+                padding: 2rem 1.5rem 1.5rem;
+            }
+            
+            .card-title {
+                font-size: 1.8rem;
+            }
+            
+            .card-body-section {
+                padding: 2rem 1.5rem;
+            }
+            
+            .badge-container {
+                padding: 1.5rem;
+                margin: 1.5rem 0;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .action-buttons .btn {
+                width: 100%;
+                max-width: 300px;
+            }
+        }
+
+        /* Animation for success state */
+        .success-animation {
+            animation: successPulse 2s ease-in-out;
+        }
+
+        @keyframes successPulse {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="thank-you-card">
+        <div class="decorative-accent"></div>
+        
+        <div class="card-header-section">
+            <div class="success-icon success-animation">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <h1 class="card-title">Félicitations !</h1>
+            <p class="card-subtitle">Votre inscription pour <strong>{{ event.titre }}</strong> a été confirmée !</p>
+        </div>
+        
+        <div class="card-body-section">
+            <div class="badge-container">
+                <h5 class="badge-title">
+                    <i class="bi bi-award"></i>
+                    Votre badge d'événement
+                </h5>
+                
+                <img 
+                    src="{% url 'generate_badge_image' inscription_id=inscription.id %}" 
+                    alt="Badge d'Inscription" 
+                    class="badge-image"
+                >
+                
+                <div>
+                    <a 
+                        href="{% url 'generate_badge_image' inscription_id=inscription.id %}" 
+                        download="Badge_Insc_{{ inscription.id }}.png" 
+                        class="btn btn-primary btn-lg"
+                    >
+                        <i class="bi bi-download me-2"></i> Télécharger le Badge
+                    </a>
+                </div>
+            </div>
+            
+            <div class="action-buttons">
+                <a href="/" class="btn btn-outline-secondary">
+                    <i class="bi bi-house me-2"></i>Retour à l'accueil
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Add some interactive polish
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add success animation to icon
+            const icon = document.querySelector('.success-icon');
+            icon.classList.add('success-animation');
+            
+            // Add hover effect to badge image
+            const badgeImage = document.querySelector('.badge-image');
+            if (badgeImage) {
+                badgeImage.addEventListener('mouseenter', function() {
+                    this.style.transform = 'scale(1.02)';
+                    this.style.transition = 'transform 0.3s ease';
+                });
+                
+                badgeImage.addEventListener('mouseleave', function() {
+                    this.style.transform = 'scale(1)';
+                });
+            }
+        });
+    </script>
+</body>
+</html>

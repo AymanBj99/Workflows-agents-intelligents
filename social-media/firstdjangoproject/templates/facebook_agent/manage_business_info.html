@@ -1,0 +1,160 @@
+{% extends "facebook_agent/base.html" %}
+{% block title %}Mes Informations{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h2 class="mb-2 fw-bold" style="color: var(--text-dark);">
+                        <i class="bi bi-building me-2" style="color: var(--primary-green);"></i> Mes Informations
+                    </h2>
+                    <p class="text-muted mb-0">
+                        Configurez vos informations d'entreprise pour personnaliser l'IA.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card border-0">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold" style="color: var(--text-dark);">
+                        <i class="bi bi-person-badge me-2" style="color: var(--primary-green);"></i>À propos de vous
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="info-banner mb-4">
+                        <div class="d-flex align-items-start">
+                            <div class="info-icon me-3">
+                                <i class="bi bi-info-circle" style="color: var(--primary-green);"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-2 fw-bold" style="color: var(--text-dark);">Pourquoi ces informations sont importantes</h6>
+                                <p class="text-muted mb-0">
+                                    Fournissez des informations claires et concises sur votre entreprise. L'IA utilisera ce contexte pour générer des réponses plus précises et des publications mieux ciblées.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" novalidate id="businessInfoForm">
+                        {% csrf_token %}
+                        
+                        <div class="form-section mb-4">
+                            <div class="form-header mb-3">
+                                <h6 class="fw-bold" style="color: var(--text-dark);">
+                                    <i class="bi bi-tag me-2" style="color: var(--accent-gold);"></i>Informations de base
+                                </h6>
+                            </div>
+                            <div class="form-field mb-3">
+                                <label for="{{ form.name.id_for_label }}" class="form-label fw-medium">{{ form.name.label }}</label>
+                                {{ form.name }}
+                            </div>
+                            <div class="form-field">
+                                <label for="{{ form.language.id_for_label }}" class="form-label fw-medium">{{ form.language.label }}</label>
+                                {{ form.language }}
+                            </div>
+                        </div>
+
+                        <div class="form-section mb-4">
+                            <div class="form-header mb-3">
+                                <h6 class="fw-bold" style="color: var(--text-dark);">
+                                    <i class="bi bi-file-text me-2" style="color: var(--accent-gold);"></i>Description de l'entreprise
+                                </h6>
+                            </div>
+                            <div class="form-field">
+                                <label for="{{ form.description.id_for_label }}" class="form-label fw-medium">{{ form.description.label }}</label>
+                                {{ form.description }}
+                                {% if form.description.help_text %}
+                                    <div class="form-text mt-2">
+                                        <i class="bi bi-lightbulb me-1" style="color: var(--accent-gold);"></i>{{ form.description.help_text }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg" id="saveButton">
+                                    <i class="bi bi-save me-2"></i>Enregistrer les modifications
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+/* Info Banner */
+.info-banner {
+    background: rgba(74, 155, 126, 0.05);
+    border: 1px solid rgba(74, 155, 126, 0.1);
+    border-radius: 12px;
+    padding: 1.5rem;
+    position: relative;
+}
+.info-banner::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 4px;
+    background: linear-gradient(90deg, var(--primary-green), var(--light-green));
+    border-radius: 2px 0 0 2px;
+}
+.info-icon {
+    width: 40px;
+    height: 40px;
+    background: rgba(74, 155, 126, 0.1);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+/* Form Sections */
+.form-section {
+    background: rgba(248, 255, 254, 0.3);
+    border-radius: 12px;
+    padding: 1.5rem;
+    border: 1px solid var(--border-light);
+    position: relative;
+}
+.form-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 3px;
+    background: linear-gradient(180deg, var(--accent-gold), var(--light-gold));
+    border-radius: 2px 0 0 2px;
+}
+.form-header {
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 0.75rem;
+}
+textarea.form-control {
+    min-height: 120px;
+    resize: vertical;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('businessInfoForm');
+    const saveButton = document.getElementById('saveButton');
+    
+    if (form && saveButton) {
+        form.addEventListener('submit', function(e) {
+            saveButton.classList.add('loading');
+            saveButton.disabled = true;
+            saveButton.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Enregistrement en cours...';
+        });
+    }
+});
+</script>
+{% endblock %}

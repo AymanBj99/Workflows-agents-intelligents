@@ -1,0 +1,335 @@
+{% extends "facebook_agent/base.html" %}
+
+{% block title %}Galerie d'Images - {{ page.name }}{% endblock %}
+
+{% load static %}
+{% load page_extras %}
+
+{% block content %}
+<style>
+    /* --- Main Layout & Header --- */
+    .page-header {
+        background: var(--card-white);
+        border: 1px solid var(--border-light);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    }
+    .page-header h1 {
+        font-weight: 700;
+        font-size: 1.75rem;
+        color: var(--text-dark);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    /* --- Uploader Card --- */
+    .upload-card {
+        border: 1px solid var(--border-light);
+        border-radius: 16px;
+        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        margin-bottom: 2.5rem;
+    }
+    .upload-card .card-header {
+        background-color: transparent;
+        border-bottom: 1px solid var(--border-light);
+    }
+    #dropArea {
+        border: 2px dashed var(--border-light);
+        border-radius: 12px;
+        padding: 2.5rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    #dropArea.dragover {
+        border-color: var(--primary-green);
+        background-color: rgba(74, 155, 126, 0.05);
+    }
+    #fileList {
+        max-height: 150px;
+        overflow-y: auto;
+    }
+    .file-item {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+    }
+
+    /* --- Gallery Display Card --- */
+    .gallery-container-card {
+        border: 1px solid var(--border-light);
+        border-radius: 16px;
+        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        overflow: hidden;
+    }
+
+    /* --- Image Card Styling --- */
+    .gallery-card {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid var(--border-light);
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .gallery-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    .gallery-image-wrapper {
+        position: relative;
+        overflow: hidden;
+        height: 220px;
+    }
+    .gallery-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.4s ease;
+    }
+    .gallery-card:hover .gallery-image {
+        transform: scale(1.05);
+    }
+    .image-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 70%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 1rem;
+    }
+    .gallery-card:hover .image-overlay {
+        opacity: 1;
+    }
+    .overlay-actions {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
+        display: flex;
+        gap: 0.5rem;
+    }
+    .overlay-actions .btn {
+        background-color: rgba(0,0,0,0.5);
+        color: white;
+        border: none;
+    }
+    .overlay-actions .btn:hover {
+        background-color: rgba(0,0,0,0.7);
+    }
+    .image-info {
+        color: white;
+        transform: translateY(20px);
+        transition: transform 0.3s ease;
+    }
+    .gallery-card:hover .image-info {
+        transform: translateY(0);
+    }
+
+    /* --- Empty State --- */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 4rem 2rem;
+        text-align: center;
+    }
+    .empty-state-icon {
+        font-size: 4rem;
+        color: var(--border-light);
+    }
+
+    /* --- Pagination --- */
+    .pagination .page-link {
+        color: var(--primary-green);
+    }
+    .pagination .page-item.active .page-link {
+        background-color: var(--primary-green);
+        border-color: var(--primary-green);
+    }
+
+</style>
+
+<div class="container-fluid py-4">
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col">
+                <h1><i class="bi bi-images" style="color: var(--primary-green);"></i> Galerie d'Images</h1>
+                <p class="text-muted mb-0">Gérez les images pour la page : <strong>{{ page.name }}</strong></p>
+            </div>
+            <div class="col-auto">
+                <span class="badge bg-light text-dark fs-6 rounded-pill p-2">
+                    Total: {{ images.paginator.count }} image(s)
+                </span>
+            </div>
+        </div>
+    </div>
+
+    {% if page and not page|is_viewer:request.user %}
+    <div class="card upload-card">
+        <div class="card-header">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-cloud-arrow-up-fill me-2 text-success"></i>Ajouter des Images</h5>
+        </div>
+        <div class="card-body p-4">
+            <form id="uploadForm" method="post" enctype="multipart/form-data" action="{% url 'upload_page_gallery_images' page_pk=page.pk %}">
+                {% csrf_token %}
+                <div id="dropArea">
+                    <input type="file" id="gallery_files" name="gallery_files" accept="image/*" multiple class="d-none">
+                    <i class="bi bi-cloud-upload display-4 text-muted"></i>
+                    <p class="mb-1 fw-bold">Glissez et déposez vos fichiers ici</p>
+                    <p class="text-muted small mb-0">ou cliquez pour sélectionner des fichiers</p>
+                </div>
+                <div id="fileList" class="mt-3"></div>
+                <button class="btn btn-success w-100 mt-3" type="submit" id="submitBtn" disabled>
+                    <i class="bi bi-upload me-2"></i> Télécharger les Images Sélectionnées
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card gallery-container-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-grid-3x3-gap me-2"></i>Votre Galerie</h5>
+        </div>
+        <div class="card-body p-4">
+            {% if images.object_list %}
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+                {% for img in images %}
+                <div class="col">
+                    <div class="card gallery-card">
+                        <div class="gallery-image-wrapper">
+                            <img src="{{ img.image.url }}" class="gallery-image" alt="Image {{ img.name }}">
+                            <div class="image-overlay">
+                                {% if page and not page|is_viewer:request.user %}
+                                <div class="overlay-actions">
+                                    <button class="btn btn-sm" onclick="copyToClipboard('{{ request.scheme }}://{{ request.get_host }}{{ img.image.url }}')" title="Copier l'URL">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                    <form action="{% url 'delete_gallery_image' page_pk=page.pk image_id=img.id %}" method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette image ?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Supprimer">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                                <div class="image-info">
+                                    <p class="small mb-0">{{ img.uploaded_at|date:"d M Y" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if images.paginator.num_pages > 1 %}
+            <nav class="mt-5">
+                <ul class="pagination justify-content-center">
+                    {% if images.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page=1">&laquo;</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ images.previous_page_number }}">&lsaquo;</a></li>
+                    {% endif %}
+                    
+                    {% for num in images.paginator.page_range %}
+                        {% if images.number == num %}
+                        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > images.number|add:'-3' and num < images.number|add:'3' %}
+                        <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if images.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ images.next_page_number }}">&rsaquo;</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ images.paginator.num_pages }}">&raquo;</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-camera empty-state-icon"></i>
+                <h4 class="mt-3">Votre galerie est vide</h4>
+                <p class="text-muted">Commencez par ajouter des images en utilisant l'outil de téléchargement ci-dessus.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // --- Uploader Logic ---
+    const dropArea = document.getElementById('dropArea');
+    const fileInput = document.getElementById('gallery_files');
+    const fileListDiv = document.getElementById('fileList');
+    const submitBtn = document.getElementById('submitBtn');
+
+    if (dropArea) {
+        // Click to open file dialog
+        dropArea.addEventListener('click', () => fileInput.click());
+
+        // Drag and drop events
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.add('dragover'));
+        });
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.remove('dragover'));
+        });
+        dropArea.addEventListener('drop', handleDrop, false);
+        
+        // Handle file input change
+        fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function handleDrop(e) {
+            handleFiles(e.dataTransfer.files);
+        }
+
+        function handleFiles(files) {
+            fileInput.files = files; // Assign files to the input
+            fileListDiv.innerHTML = ''; // Clear previous list
+            if (files.length > 0) {
+                const list = document.createElement('ul');
+                list.className = 'list-group';
+                Array.from(files).forEach(file => {
+                    const listItem = document.createElement('li');
+                    listItem.className = 'list-group-item d-flex justify-content-between align-items-center file-item';
+                    listItem.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                    list.appendChild(listItem);
+                });
+                fileListDiv.appendChild(list);
+                submitBtn.disabled = false;
+            } else {
+                submitBtn.disabled = true;
+            }
+        }
+    }
+});
+
+// --- Clipboard Helper Function ---
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        alert('URL de l\'image copiée dans le presse-papiers !');
+    }).catch(err => {
+        console.error('Failed to copy text: ', err);
+    });
+}
+</script>
+{% endblock content %}

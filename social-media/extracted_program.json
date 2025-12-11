@@ -1,0 +1,82 @@
+[
+  {
+    "titre": "Ahlam Lemseffer Mahla\nZina, au delà du bleu",
+    "description": "Exposition de peinture. Du 15 avril au 08 juin 2025, à la Villa des Arts de Casablanca sera présenté le travail de l'artiste plasticienne Ahlam Lemseffer Mahla « Zina, au-delà du bleu ». Dès les années 80, l'œuvre de Mahla s'expose tant au Maroc qu'à l'international. Ce qui se donne à voir aujourd'hui sur les cimaises casablancaises est un tournant pictural chez l'artiste.\n\"Être suffisamment distrait pour rencontrer l'inespéré.\" Salah Stétié.\nFaire advenir l'imprévisible, au cœur des couches de peinture sculptées. L'essentiel est érigé en nécessité. Mahla continue sa quête d'absolu en dépouillant sa toile du superflu pour laisser surgir l'incertain. Par tâtonnements, le superflu s'estompe. Monochromes sonores, c'est une partition picturale que met en œuvre l'artiste, où les interstices s'assimilent aux soupirs musicaux. Silence d'un temps, le souffle est coupé face aux grandes toiles quasi monopigmentaires que cette obscurité assourdissante donne à contempler. Les vibrations des aplats assombris saisissent la réflexion de la lumière.\nNomade, venir d'ici ou d'ailleurs ne comporte aucune importance, venir de soi, là où la beauté se réfugie. Au-delà du bleu, au-delà de ce que l'on pense percevoir au premier regard, pour y découvrir la beauté. Mahla s'inscrit dans une abstraction complète. L'artiste interroge notre rapport à la beauté, l'épuration prend tout son sens dans sa transmission au regard. L'action du beau, cet élan vers l'autre, conduit à un esthétique intellectualisé...",
+    "date_debut": "2025-04-15",
+    "date_fin": "2025-06-08",
+    "horaires": [],
+    "lieu": "Villa des Arts de Casablanca",
+    "ville": "Casablanca",
+    "langue": [
+      "fr"
+    ],
+    "type_activité": "Exposition de peinture",
+    "recurrent": false,
+    "gratuit": null,
+    "montant": null,
+    "devise": "MAD",
+    "periodicité": null,
+    "status_publication": "non_validé",
+    "cta_link": "",
+    "rappels": [
+      "J-30",
+      "J-15",
+      "J-5"
+    ],
+    "documents": []
+  },
+  {
+    "titre": "Exposition",
+    "description": "",
+    "date_debut": "2025-07-15",
+    "date_fin": "2025-09-30",
+    "horaires": [],
+    "lieu": "Villa des Arts de Rabat",
+    "ville": "Rabat",
+    "langue": [
+      "fr"
+    ],
+    "type_activité": "Exposition",
+    "recurrent": false,
+    "gratuit": null,
+    "montant": null,
+    "devise": "MAD",
+    "periodicité": null,
+    "status_publication": "non_validé",
+    "cta_link": "",
+    "rappels": [
+      "J-30",
+      "J-15",
+      "J-5"
+    ],
+    "documents": []
+  },
+  {
+    "titre": "Finissage",
+    "description": "",
+    "date_debut": "2025-09-16",
+    "date_fin": "2025-09-16",
+    "horaires": [
+      "18h30"
+    ],
+    "lieu": "Villa des Arts de Rabat",
+    "ville": "Rabat",
+    "langue": [
+      "fr"
+    ],
+    "type_activité": "Finissage",
+    "recurrent": false,
+    "gratuit": null,
+    "montant": null,
+    "devise": "MAD",
+    "periodicité": null,
+    "status_publication": "non_validé",
+    "cta_link": "",
+    "rappels": [
+      "J-30",
+      "J-15",
+      "J-5"
+    ],
+    "documents": []
+  }
+]

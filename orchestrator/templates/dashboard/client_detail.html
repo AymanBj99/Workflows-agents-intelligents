@@ -1,0 +1,233 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}{{ client.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <div class="page-title">
+        <h1 style="display: flex; align-items: center; gap: 0.75rem;">
+            <div
+                style="width: 48px; height: 48px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 1.25rem;">
+                {{ client.name|slice:":1"|upper }}
+            </div>
+            {{ client.name }}
+            {% if client.is_active %}
+            <span class="badge badge-success">Actif</span>
+            {% else %}
+            <span class="badge badge-danger">Inactif</span>
+            {% endif %}
+        </h1>
+        <p>{{ client.description|default:"Aucune description" }}</p>
+    </div>
+    <div style="display: flex; gap: 1rem;">
+        {% if client.client_workflows.count > 0 %}
+        <form method="post" action="{% url 'run_workflow' client.id %}" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">
+                <i data-lucide="play" style="width: 18px; height: 18px;"></i>
+                Lancer le Workflow
+            </button>
+        </form>
+        {% endif %}
+        <a href="{% url 'client_edit' client.id %}" class="btn btn-secondary">
+            <i data-lucide="pencil" style="width: 18px; height: 18px;"></i>
+            Modifier
+        </a>
+        <a href="{% url 'clients' %}" class="btn btn-secondary">
+            <i data-lucide="arrow-left" style="width: 18px; height: 18px;"></i>
+            Retour
+        </a>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid fade-in" style="animation-delay: 0.1s;">
+    <div class="stat-card">
+        <div class="stat-icon success">
+            <i data-lucide="share-2"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ client.social_accounts.count }}</h3>
+            <p>Comptes sociaux</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon primary">
+            <i data-lucide="bot"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_agents }}</h3>
+            <p>Agents configurés</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon warning">
+            <i data-lucide="git-branch"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ client.client_workflows.count }}</h3>
+            <p>Workflows</p>
+        </div>
+    </div>
+</div>
+
+<!-- Social Accounts -->
+<div class="card fade-in" style="animation-delay: 0.2s; margin-bottom: 2rem;">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i data-lucide="share-2" style="width: 20px; height: 20px;"></i>
+            Comptes Sociaux
+        </h3>
+        <a href="{% url 'client_edit' client.id %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">
+            <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+            Ajouter
+        </a>
+    </div>
+
+    {% if client.social_accounts.count > 0 %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+        {% for account in client.social_accounts.all %}
+        <div
+            style="background: var(--bg-glass); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                <div class="platform-icon platform-{{ account.platform }}" style="width: 40px; height: 40px;">
+                    {% if account.platform == 'facebook' %}
+                    <i data-lucide="facebook" style="width: 20px; height: 20px;"></i>
+                    {% elif account.platform == 'instagram' %}
+                    <i data-lucide="instagram" style="width: 20px; height: 20px;"></i>
+                    {% elif account.platform == 'linkedin' %}
+                    <i data-lucide="linkedin" style="width: 20px; height: 20px;"></i>
+                    {% else %}
+                    <i data-lucide="globe" style="width: 20px; height: 20px;"></i>
+                    {% endif %}
+                </div>
+                <div>
+                    <div style="font-weight: 600;">{{ account.name }}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">{{ account.get_platform_display }}</div>
+                </div>
+                {% if account.is_active %}
+                <span class="badge badge-success" style="margin-left: auto;">Actif</span>
+                {% else %}
+                <span class="badge badge-danger" style="margin-left: auto;">Inactif</span>
+                {% endif %}
+            </div>
+
+            <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                <div
+                    style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
+                    <span>Page ID</span>
+                    <span style="color: var(--text-primary); font-family: monospace;">{{
+                        account.page_id|truncatechars:20 }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 0.5rem 0;">
+                    <span>Token</span>
+                    <span style="color: var(--success);">✓ Configuré</span>
+                </div>
+            </div>
+
+            <!-- Agents -->
+            <div style="border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                <div
+                    style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">
+                    Agents actifs
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                    {% for config in account.agent_configs.all %}
+                    {% if config.is_enabled %}
+                    <span class="badge badge-primary">{{ config.agent_key }}</span>
+                    {% endif %}
+                    {% empty %}
+                    <span style="color: var(--text-muted); font-size: 0.85rem;">Aucun agent</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+        <i data-lucide="link-2" style="width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.3;"></i>
+        <p>Aucun compte social configuré</p>
+        <a href="{% url 'client_edit' client.id %}" class="btn btn-primary" style="margin-top: 1rem;">
+            Ajouter un compte
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Workflows -->
+<div class="card fade-in" style="animation-delay: 0.3s;">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i data-lucide="git-branch" style="width: 20px; height: 20px;"></i>
+            Workflows Associés
+        </h3>
+    </div>
+
+    {% if client.client_workflows.count > 0 %}
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Workflow</th>
+                    <th>Compte social</th>
+                    <th>Planification</th>
+                    <th>Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cw in client.client_workflows.all %}
+                <tr>
+                    <td>
+                        <div style="font-weight: 600;">{{ cw.workflow.name }}</div>
+                    </td>
+                    <td>
+                        {% if cw.social_account %}
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <div class="platform-icon platform-{{ cw.social_account.platform }}"
+                                style="width: 24px; height: 24px;">
+                                <i data-lucide="{{ cw.social_account.platform }}"
+                                    style="width: 12px; height: 12px;"></i>
+                            </div>
+                            {{ cw.social_account.name }}
+                        </div>
+                        {% else %}
+                        <span style="color: var(--text-muted);">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if cw.schedule %}
+                        <code
+                            style="background: var(--bg-glass); padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">{{ cw.schedule }}</code>
+                        {% else %}
+                        <span style="color: var(--text-muted);">Manuel</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if cw.is_active %}
+                        <span class="badge badge-success">Actif</span>
+                        {% else %}
+                        <span class="badge badge-danger">Inactif</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+        <i data-lucide="git-branch" style="width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.3;"></i>
+        <p>Aucun workflow associé</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,641 @@
+{% extends "facebook_agent/base.html" %}
+{% load custom_filters %}
+{% load page_extras %}
+
+{% block title %}Gestion des Programmes{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h2 class="mb-2 fw-bold" style="color: var(--text-dark);">
+                <i class="bi bi-calendar-event me-2" style="color: var(--primary-green);"></i> Programmes d'Événements
+            </h2>
+            <p class="text-muted mb-0">
+                Gérez et analysez vos programmes d'événements.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'event_calendar' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-calendar-event me-2"></i> Calendrier des Événements
+            </a>
+            {% if page and not page|is_viewer:request.user %}
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadProgramModal">
+                <i class="bi bi-cloud-upload me-2"></i> Télécharger un Programme
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card border-0">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="stat-icon">
+                                <i class="bi bi-files" style="color: var(--primary-green);"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-title text-muted mb-1">Total Programmes</h6>
+                            <h4 class="mb-0 fw-bold" style="color: var(--text-dark);">{{ uploaded_programs|length }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card border-0">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="stat-icon">
+                                <i class="bi bi-check-circle" style="color: var(--primary-green);"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-title text-muted mb-1">Programmes Traités</h6>
+                            <h4 class="mb-0 fw-bold" style="color: var(--text-dark);">{{ processed_count }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card border-0">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="stat-icon">
+                                <i class="bi bi-clock-history" style="color: var(--accent-gold);"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-title text-muted mb-1">En Attente</h6>
+                            <h4 class="mb-0 fw-bold" style="color: var(--text-dark);">{{ pending_count }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card border-0">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="stat-icon">
+                                <i class="bi bi-exclamation-triangle" style="color: #ef4444;"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-title text-muted mb-1">Avec Erreurs</h6>
+                            <h4 class="mb-0 fw-bold" style="color: var(--text-dark);">{{ error_count }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0">
+        <div class="card-header bg-white p-4 border-bottom">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0 fw-bold" style="color: var(--text-dark);">Liste des Programmes Traités</h5>
+                <div class="d-flex gap-2">
+                    <div class="input-group input-group-sm" style="width: 250px;">
+                        <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchPrograms" class="form-control" placeholder="Rechercher...">
+                    </div>
+                    <select class="form-select form-select-sm w-auto" id="statusFilter">
+                        <option value="all">Tous les statuts</option>
+                        <option value="processed">Traités</option>
+                        <option value="pending">En attente</option>
+                        <option value="error">Avec erreurs</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if uploaded_programs %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="programsTable">
+                    <thead style="background: linear-gradient(135deg, rgba(74, 155, 126, 0.05) 0%, rgba(200, 168, 130, 0.05) 100%);">
+                        <tr>
+                            <th class="ps-4 text-uppercase text-secondary text-xs font-weight-bolder opacity-7">
+                                <div class="d-flex align-items-center">
+                                    <span>Nom du Fichier</span>
+                                    <i class="bi bi-arrow-down-up ms-1 text-muted"></i>
+                                </div>
+                            </th>
+                            <th class="text-uppercase text-secondary text-xs font-weight-bolder opacity-7">
+                                Date d'Upload
+                            </th>
+                            <th class="text-center text-uppercase text-secondary text-xs font-weight-bolder opacity-7">
+                                Statut
+                            </th>
+                            <th class="text-center text-uppercase text-secondary text-xs font-weight-bolder opacity-7">
+                                Période
+                            </th>
+                            <th class="text-center text-uppercase text-secondary text-xs font-weight-bolder opacity-7">
+                                Événements
+                            </th>
+                            <th class="text-center text-uppercase text-secondary text-xs font-weight-bolder opacity-7">
+                                Actions
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for program in uploaded_programs %}
+                        <tr class="program-row" data-status="{% if program.processed %}processed{% elif program.error_message %}error{% else %}pending{% endif %}">
+                            <td>
+                                <div class="d-flex align-items-center ps-3 py-3">
+                                    <div class="file-icon me-3">
+                                        <i class="bi {% if program.file_name|lower|slice:'-4:' == '.pdf' %}bi-file-earmark-pdf
+                                                   {% elif program.file_name|lower|slice:'-5:' == '.docx' %}bi-file-earmark-word
+                                                   {% elif program.file_name|lower|slice:'-4:' == '.txt' %}bi-file-earmark-text
+                                                   {% else %}bi-file-earmark{% endif %} fs-4" 
+                                           style="color: var(--primary-green);">
+                                        </i>
+                                    </div>
+                                    <div class="d-flex flex-column">
+                                        <h6 class="mb-1 text-sm fw-bold" style="color: var(--text-dark);">{{ program.file_name }}</h6>
+                                        <div class="file-info">
+                                            <small class="text-muted">
+                                                {% if program.file_size %}
+                                                    {{ program.file_size|filesizeformat }}
+                                                {% endif %}
+                                            </small>
+                                        </div>
+                                        {% if program.error_message %}
+                                            <small style="color: #ef4444;" class="mt-1">
+                                                <i class="bi bi-exclamation-circle me-1"></i>
+                                                {{ program.error_message|truncatechars:60 }}
+                                            </small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-column">
+                                    <span class="text-xs fw-bold" style="color: var(--text-dark);">{{ program.uploaded_at|date:"d M Y" }}</span>
+                                    <small class="text-muted">{{ program.uploaded_at|date:"H:i" }}</small>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                {% if program.processed %}
+                                    <span class="status-badge status-success">
+                                        <i class="bi bi-check-circle me-1"></i>
+                                        Traité
+                                    </span>
+                                {% elif program.error_message %}
+                                    <span class="status-badge status-error">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>
+                                        Erreur
+                                    </span>
+                                {% else %}
+                                    <span class="status-badge status-pending">
+                                        <i class="bi bi-clock me-1"></i>
+                                        En attente
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <span class="text-xs fw-bold {% if not program.period %}text-muted{% endif %}">
+                                    {{ program.period|default_if_none:"Non spécifiée" }}
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                {% if program.processed %}
+                                    <span class="event-count-badge">
+                                        {{ program.events.count }} év.
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center align-items-center">
+                                    {% if program.processed %}
+                                        <a href="{% url 'program_results' program.id %}" 
+                                        class="btn btn-sm btn-outline-success me-2"
+                                        title="Voir les résultats">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    {% else %}
+                                        <span class="btn btn-sm btn-light me-2 disabled" title="Non traité">
+                                            <i class="bi bi-eye-slash"></i>
+                                        </span>
+                                    {% endif %}
+
+                                    <a href="{% url 'delete_program' program.id %}" 
+                                    class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce programme et tous les événements associés ?');"
+                                    title="Supprimer">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-5 text-center">
+                <div class="empty-state">
+                    <i class="bi bi-file-earmark-bar-graph display-4 text-muted mb-3"></i>
+                    <h5 class="text-muted mb-3">Aucun programme téléchargé</h5>
+                    <p class="text-muted mb-4">Commencez par télécharger votre premier programme d'événements.</p>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadProgramModal">
+                        <i class="bi bi-cloud-upload me-2"></i> Télécharger un Programme
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadProgramModal" tabindex="-1" aria-labelledby="uploadProgramModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%); color: white;">
+                <h5 class="modal-title" id="uploadProgramModalLabel">
+                    <i class="bi bi-cloud-upload me-2"></i>Télécharger un nouveau Programme
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-center text-muted mb-4">
+                    Téléchargez votre fichier de programme pour l'extraction automatique des données d'événements.
+                </p>
+
+                <form action="{% url 'process_program' %}" method="post" enctype="multipart/form-data" id="uploadForm">
+                    {% csrf_token %}
+
+                    <div class="mb-4">
+                        <label for="programFile" class="form-label file-upload-label">
+                            <div id="dropArea" class="file-drop-zone">
+                                <div id="uploadContent">
+                                    <i class="bi bi-cloud-arrow-up fs-1 mb-3" style="color: var(--primary-green);"></i>
+                                    <p class="mb-1 fw-bold" style="color: var(--text-dark);" id="fileNameDisplay">Cliquez ou glissez un fichier ici</p>
+                                    <small class="text-muted">Formats supportés: PDF, DOCX, TXT, JPG, PNG (Max: 10MB)</small>
+                                </div>
+                                <div id="uploadProgress" class="d-none">
+                                    <div class="progress mb-3" style="height: 8px;">
+                                        <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                                             role="progressbar" style="width: 0%; background: linear-gradient(90deg, var(--primary-green), var(--light-green));"></div>
+                                    </div>
+                                    <p class="mb-0 text-sm" id="progressText">Fichier sélectionné. Prêt pour l'analyse.</p>
+                                </div>
+                            </div>
+                        </label>
+                        <input type="file" name="program_file" id="programFile" required class="d-none" 
+                               accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="period" class="form-label fw-medium">
+                            <i class="bi bi-calendar-range me-1" style="color: var(--primary-green);"></i>Période Couverte (Optionnel)
+                        </label>
+                        <input type="text" name="period" id="period" class="form-control" maxlength="100" 
+                               placeholder="Ex: Mai - Juin 2025, Septembre 2024, etc.">
+                        <div class="form-text">
+                            Cette information aide à organiser et filtrer vos programmes.
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="submitButton" disabled>
+                            <i class="bi bi-lightning-charge me-2"></i> Lancer l'Analyse IA
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Statistics Cards */
+.stat-card {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 16px;
+    background: var(--card-white);
+    box-shadow: 0 4px 20px var(--shadow-light);
+    backdrop-filter: blur(10px);
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px var(--shadow-medium);
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    background: rgba(74, 155, 126, 0.1);
+}
+
+/* File Drop Zone */
+.file-drop-zone {
+    border: 2px dashed var(--border-light);
+    border-radius: 12px;
+    padding: 2.5rem;
+    text-align: center;
+    transition: all 0.3s ease;
+    background: var(--background);
+    cursor: pointer;
+}
+
+.file-drop-zone:hover {
+    border-color: var(--primary-green);
+    background: rgba(74, 155, 126, 0.02);
+}
+
+.file-drop-zone.dragover {
+    border-color: var(--primary-green);
+    background: rgba(74, 155, 126, 0.05);
+    transform: scale(1.02);
+}
+
+.file-drop-zone.has-file {
+    border-color: var(--primary-green);
+    background: rgba(74, 155, 126, 0.05);
+}
+
+/* File Icons in Table */
+.file-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: rgba(74, 155, 126, 0.1);
+}
+
+/* Table Improvements */
+.table th {
+    border-bottom: 2px solid var(--border-light);
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.program-row {
+    transition: background-color 0.2s;
+}
+
+.program-row:hover {
+    background-color: rgba(74, 155, 126, 0.02);
+}
+
+/* Status Badges */
+.status-badge {
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 0.85rem;
+    border: 1px solid;
+}
+
+.status-success {
+    background: rgba(74, 155, 126, 0.1);
+    color: var(--dark-green);
+    border-color: rgba(74, 155, 126, 0.25);
+}
+
+.status-error {
+    background: rgba(239, 68, 68, 0.1);
+    color: #b91c1c;
+    border-color: rgba(239, 68, 68, 0.25);
+}
+
+.status-pending {
+    background: rgba(200, 168, 130, 0.1);
+    color: #8b6914;
+    border-color: rgba(200, 168, 130, 0.25);
+}
+
+/* Event Count Badge */
+.event-count-badge {
+    background: rgba(74, 155, 126, 0.1);
+    color: var(--primary-green);
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 0.8rem;
+}
+
+/* Empty State */
+.empty-state {
+    padding: 3rem 1rem;
+}
+
+/* Button Overrides */
+.btn-outline-success {
+    color: var(--primary-green);
+    border-color: var(--primary-green);
+}
+
+.btn-outline-success:hover {
+    background: var(--primary-green);
+    border-color: var(--primary-green);
+    transform: translateY(-1px);
+}
+
+.btn-outline-secondary {
+    color: var(--text-muted);
+    border-color: var(--border-light);
+}
+
+.btn-outline-secondary:hover {
+    background: var(--text-muted);
+    border-color: var(--text-muted);
+    transform: translateY(-1px);
+}
+
+/* Progress Bar */
+.progress {
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--border-light);
+}
+
+.progress-bar {
+    border-radius: 10px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .file-drop-zone {
+        padding: 1.5rem;
+    }
+    
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+    
+    .d-flex.gap-2 {
+        flex-direction: column;
+    }
+    
+    .input-group,
+    .form-select {
+        width: 100% !important;
+    }
+
+    .stat-card {
+        margin-bottom: 1rem;
+    }
+}
+
+/* Decorative Elements */
+.card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 60px;
+    height: 60px;
+    background: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23c8a882' fill-opacity='0.05'%3E%3Cpath d='M10 10c0-5.523 4.477-10 10-10v20c-5.523 0-10-4.477-10-10z'/%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.3;
+    pointer-events: none;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dropArea = document.getElementById('dropArea');
+    const fileInput = document.getElementById('programFile');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const submitButton = document.getElementById('submitButton');
+    const uploadContent = document.getElementById('uploadContent');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const searchInput = document.getElementById('searchPrograms');
+    const statusFilter = document.getElementById('statusFilter');
+
+    // File Upload Handling
+    if (dropArea && fileInput) {
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function highlight() {
+            dropArea.classList.add('dragover');
+        }
+
+        function unhighlight() {
+            dropArea.classList.remove('dragover');
+        }
+        
+        function handleFiles(files) {
+            const file = files[0];
+            if (file) {
+                // Check file size (10MB limit)
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('Le fichier est trop volumineux. Taille maximum: 10MB');
+                    return;
+                }
+                
+                // Reset/Update UI State
+                dropArea.classList.remove('dragover');
+                uploadProgress.classList.add('d-none');
+                uploadContent.classList.remove('d-none');
+                
+                // Set file and enable button
+                fileInput.files = files;
+                fileNameDisplay.textContent = file.name;
+                dropArea.classList.add('has-file');
+                submitButton.disabled = false;
+                
+                // Show the "selected" state on the drop zone
+                uploadContent.classList.add('d-none');
+                uploadProgress.classList.remove('d-none');
+                
+                // Update progress bar (visual feedback only)
+                const progressBar = document.getElementById('progressBar');
+                const progressText = document.getElementById('progressText');
+                progressBar.style.width = '100%';
+                progressText.textContent = 'Fichier sélectionné. Prêt pour l\'analyse.';
+            }
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length) {
+                handleFiles(files);
+            }
+            unhighlight();
+        }
+
+        // Event Listeners for Drag and Drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, highlight, false);
+        });
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, unhighlight, false);
+        });
+        dropArea.addEventListener('drop', handleDrop, false);
+        
+        // Click to select file
+        dropArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFiles(e.target.files);
+            }
+        });
+    }
+
+    // Search and Filter Functionality
+    if (searchInput && statusFilter) {
+        function filterPrograms() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const statusValue = statusFilter.value;
+            const rows = document.querySelectorAll('.program-row');
+            
+            rows.forEach(row => {
+                const fileName = row.querySelector('h6').textContent.toLowerCase();
+                const status = row.getAttribute('data-status');
+                const matchesSearch = fileName.includes(searchTerm);
+                const matchesStatus = statusValue === 'all' || status === statusValue;
+                
+                row.style.display = matchesSearch && matchesStatus ? '' : 'none';
+            });
+        }
+        
+        searchInput.addEventListener('input', filterPrograms);
+        statusFilter.addEventListener('change', filterPrograms);
+    }
+
+    // Form submission handling
+    const uploadForm = document.getElementById('uploadForm');
+    if (uploadForm) {
+        uploadForm.addEventListener('submit', function(e) {
+            // Show loading state
+            submitButton.disabled = true;
+            submitButton.innerHTML = '<i class="bi bi-hourglass-split me-2"></i> Traitement en cours...';
+        });
+    }
+});
+</script>
+
+{% endblock %}

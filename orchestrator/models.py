@@ -152,3 +152,147 @@ class Task(models.Model):
 
     def __str__(self):
         return f"Task {self.node_id} [{self.task_uuid}] ({self.state})"
+
+
+# =====================================================================
+# 5. CLIENT (Entreprise - Multi-tenant)
+# =====================================================================
+class Client(models.Model):
+    """
+    Représente une entreprise cliente.
+    Chaque client peut avoir plusieurs comptes réseaux sociaux et workflows.
+    """
+    name = models.CharField(max_length=200, help_text="Nom de l'entreprise")
+    slug = models.SlugField(unique=True, help_text="Identifiant URL unique")
+    owner = models.ForeignKey(
+        'auth.User',
+        on_delete=models.CASCADE,
+        related_name='owned_clients',
+        help_text="Propriétaire du compte client"
+    )
+    description = models.TextField(blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+# =====================================================================
+# 6. SOCIAL ACCOUNT (Compte réseau social)
+# =====================================================================
+class SocialAccount(models.Model):
+    """
+    Représente un compte/page sur un réseau social.
+    Lié à un Client et contient les credentials d'accès API.
+    """
+    PLATFORM_CHOICES = [
+        ('facebook', 'Facebook'),
+        ('instagram', 'Instagram'),
+        ('tiktok', 'TikTok'),
+        ('linkedin', 'LinkedIn'),
+    ]
+
+    client = models.ForeignKey(
+        Client,
+        on_delete=models.CASCADE,
+        related_name='social_accounts',
+        help_text="Client propriétaire de ce compte"
+    )
+    platform = models.CharField(max_length=20, choices=PLATFORM_CHOICES)
+    name = models.CharField(max_length=150, help_text="Nom de la page/compte")
+    page_id = models.CharField(max_length=255, help_text="ID de la page sur la plateforme")
+    access_token = models.TextField(help_text="Token d'accès API")
+    app_id = models.CharField(max_length=255, blank=True, null=True)
+    app_secret = models.CharField(max_length=255, blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('client', 'platform', 'page_id')
+        ordering = ['client', 'platform', 'name']
+
+    def __str__(self):
+        return f"{self.name} ({self.get_platform_display()}) - {self.client.name}"
+
+
+# =====================================================================
+# 7. AGENT CONFIG (Configuration spécifique par compte social)
+# =====================================================================
+class AgentConfig(models.Model):
+    """
+    Configuration d'agent associée à un compte social.
+    Permet de définir les paramètres spécifiques pour chaque agent sur chaque compte.
+    """
+    social_account = models.ForeignKey(
+        SocialAccount,
+        on_delete=models.CASCADE,
+        related_name='agent_configs',
+        help_text="Compte social associé"
+    )
+    agent_key = models.CharField(
+        max_length=100,
+        help_text="Clé de l'agent (ex: facebook_messenger, instagram_dm, lead_extractor)"
+    )
+    config = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Configuration JSON spécifique à l'agent"
+    )
+    is_enabled = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('social_account', 'agent_key')
+        ordering = ['social_account', 'agent_key']
+
+    def __str__(self):
+        return f"{self.agent_key} for {self.social_account.name}"
+
+
+# =====================================================================
+# 8. CLIENT WORKFLOW (Workflow associé à un client)
+# =====================================================================
+class ClientWorkflow(models.Model):
+    """
+    Associe un workflow à un client avec une configuration spécifique.
+    Permet d'avoir des instances de workflow par client.
+    """
+    client = models.ForeignKey(
+        Client,
+        on_delete=models.CASCADE,
+        related_name='client_workflows'
+    )
+    workflow = models.ForeignKey(
+        Workflow,
+        on_delete=models.CASCADE,
+        related_name='client_instances'
+    )
+    social_account = models.ForeignKey(
+        SocialAccount,
+        on_delete=models.CASCADE,
+        related_name='workflows',
+        null=True,
+        blank=True,
+        help_text="Compte social source pour ce workflow"
+    )
+    is_active = models.BooleanField(default=True)
+    schedule = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        help_text="Cron expression pour exécution planifiée (ex: '0 */6 * * *')"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('client', 'workflow', 'social_account')
+
+    def __str__(self):
+        return f"{self.workflow.name} for {self.client.name}"

@@ -16,15 +16,23 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.contrib.auth import views as auth_views
 from orchestrator.views import WorkflowListCreateView, StartExecutionView, PredictView
 
 urlpatterns = [
+    # Admin
     path('admin/', admin.site.urls),
+    
+    # Authentication
+    path('login/', auth_views.LoginView.as_view(template_name='dashboard/login.html'), name='login'),
+    path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
+    
+    # Dashboard (Interface moderne)
+    path('', include('orchestrator.dashboard_urls')),
+    
+    # API
     path('api/', include('orchestrator.urls')),
     path('workflows/', WorkflowListCreateView.as_view()),
     path('workflows/<int:workflow_id>/start/', StartExecutionView.as_view(), name='workflow-start'),
     path("api/predict/", PredictView.as_view(), name="predict"),
-
-
-
 ]

@@ -1,0 +1,239 @@
+{% raw %}{% extends "instagram_agent/base.html" %}
+{% load humanize %}
+
+{% block title %}Liste des Inscriptions{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card { transition: all 0.3s ease; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--shadow-medium); }
+    .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; background: rgba(74, 155, 126, 0.1); }
+    .stat-card h6 { color: var(--text-muted); }
+    .stat-card h4 { color: var(--text-dark); }
+    .table-container { background: var(--card-white); border-radius: 16px; box-shadow: 0 4px 20px var(--shadow-light); overflow: hidden; }
+    .form-check-input:checked { background-color: var(--primary-green); border-color: var(--primary-green); }
+    .form-check-input:focus { box-shadow: 0 0 0 0.25rem rgba(54, 145, 119, 0.25); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="page-header mb-4">
+        <h2><i class="bi bi-person-lines-fill me-2"></i> Tableau de Bord des Inscriptions</h2>
+        <p class="subtitle mb-0">Suivez et gérez tous les inscrits à vos événements.</p>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon me-3"><i class="bi bi-people-fill"></i></div>
+                    <div>
+                        <h6 class="card-title text-muted mb-1">Total Inscriptions (Filtrées)</h6>
+                        <h4 class="mb-0 fw-bold">{{ total_inscriptions|intcomma }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-4">
+             <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon me-3" style="background: rgba(16, 185, 129, 0.1);"><i class="bi bi-check-circle-fill" style="color: #10b981;"></i></div>
+                    <div>
+                        <h6 class="card-title text-muted mb-1">Total Présents</h6>
+                        <h4 class="mb-0 fw-bold">{{ present_count|intcomma }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-4">
+             <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon me-3" style="background: rgba(59, 130, 246, 0.1);"><i class="bi bi-credit-card-fill" style="color: #3b82f6;"></i></div>
+                    <div>
+                        <h6 class="card-title text-muted mb-1">Total Payés</h6>
+                        <h4 class="mb-0 fw-bold">{{ paid_count|intcomma }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" id="filterForm">
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-4">
+                        <label for="program_pk" class="form-label">Filtrer par Programme</label>
+                        <select name="program_pk" id="program_pk" class="form-select" onchange="this.form.submit()">
+                            <option value="all">Tous les programmes</option>
+                            {% for program in programs %}
+                            <option value="{{ program.pk }}" {% if selected_program_pk == program.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ program.file_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-lg-4">
+                        <label for="event_pk" class="form-label">Filtrer par Événement</label>
+                        <select name="event_pk" id="event_pk" class="form-select" onchange="this.form.submit()">
+                            <option value="all">Tous les événements</option>
+                            {% for event in events %}
+                            <option value="{{ event.pk }}" {% if selected_event_pk == event.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ event.titre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-lg-4 d-flex gap-2">
+                        <button type="button" class="btn btn-outline-success w-100" onclick="exportPDF()">
+                            <i class="bi bi-file-earmark-pdf me-2"></i> Exporter PDF
+                        </button>
+                        <button type="button" class="btn btn-outline-primary w-100" onclick="exportBadges()">
+                            <i class="bi bi-person-badge me-2"></i> Exporter Badges
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card table-container border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Nom Complet</th>
+                            <th>Email / Téléphone</th>
+                            <th>Événement</th>
+                            <th>Date Inscription</th>
+                            <th class="text-center">Payé</th>
+                            <th class="text-center">Présent</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inscription in inscriptions %}
+                        <tr>
+                            <td class="ps-4">
+                                <h6 class="mb-0 fw-bold">{{ inscription.full_name }}</h6>
+                            </td>
+                            <td>
+                                <span class="d-block">{{ inscription.email }}</span>
+                                <small class="text-muted">{{ inscription.phone_number|default_if_none:"" }}</small>
+                            </td>
+                            <td>
+                                <span class="d-block">{{ inscription.event.titre }}</span>
+                                <small class="text-muted">{{ inscription.event.uploaded_program.file_name }}</small>
+                            </td>
+                            <td>
+                                {{ inscription.inscription_date|date:"d M Y H:i" }}
+                            </td>
+                            <td class="text-center">
+                                <div class="form-check form-switch d-inline-block">
+                                    <input class="form-check-input status-toggle" type="checkbox" 
+                                           data-pk="{{ inscription.pk }}" data-type="is_paid"
+                                           {% if inscription.is_paid %}checked{% endif %}
+                                           {% if inscription.event.gratuit %}disabled title="Événement gratuit"{% endif %}>
+                                </div>
+                            </td>
+                             <td class="text-center">
+                                <div class="form-check form-switch d-inline-block">
+                                    <input class="form-check-input status-toggle" type="checkbox" 
+                                           data-pk="{{ inscription.pk }}" data-type="is_present"
+                                           {% if inscription.is_present %}checked{% endif %}>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center p-5">
+                                <h5 class="text-muted">Aucune inscription trouvée</h5>
+                                <p class="text-muted">Essayez d'ajuster vos filtres.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endraw %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+const csrftoken = getCookie('csrftoken');
+
+document.querySelectorAll('.status-toggle').forEach(toggle => {
+    toggle.addEventListener('change', function() {
+        const pk = this.dataset.pk;
+        const type = this.dataset.type;
+        const isChecked = this.checked;
+        
+        const url = `/instagram/api/inscription/${pk}/update_status/`;
+        
+        let bodyData = {};
+        bodyData[type] = isChecked ? 'true' : 'false';
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify(bodyData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                // Revert check on failure
+                this.checked = !isChecked;
+                alert('Erreur lors de la mise à jour.');
+            } else {
+                // Update other toggles if needed (e.g., if is_paid was updated)
+                this.checked = data[type];
+            }
+        })
+        .catch(error => {
+            this.checked = !isChecked;
+            alert('Erreur réseau.');
+            console.error('Error:', error);
+        });
+    });
+});
+
+function exportPDF() {
+    const eventPk = document.getElementById('event_pk').value;
+    if (!eventPk || eventPk === 'all') {
+        alert("Veuillez sélectionner un événement spécifique pour exporter le PDF.");
+        return;
+    }
+    window.location.href = `{% url 'instagram_agent:export_inscriptions_pdf' %}?event_pk=${eventPk}`;
+}
+
+function exportBadges() {
+    const eventPk = document.getElementById('event_pk').value;
+    if (!eventPk || eventPk === 'all') {
+        alert("Veuillez sélectionner un événement spécifique pour exporter les badges.");
+        return;
+    }
+    window.location.href = `{% url 'instagram_agent:export_badges_zip' %}?event_pk=${eventPk}`;
+}
+</script>
+{% endblock %}

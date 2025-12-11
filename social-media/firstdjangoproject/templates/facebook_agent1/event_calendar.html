@@ -1,0 +1,853 @@
+{% extends "facebook_agent/base.html" %}
+{% load custom_filters %} 
+
+{% block title %}Calendrier des Événements{% endblock %}
+
+{% block content %}
+<style>
+    .calendar-container {
+        padding: 0.5rem 0;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin-bottom: 2.5rem;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .page-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -30%;
+        width: 60%;
+        height: 200%;
+        background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='white' fill-opacity='0.1'%3E%3Cpath d='M20 20c0-11.046 8.954-20 20-20v40c-11.046 0-20-8.954-20-20z'/%3E%3C/g%3E%3C/svg%3E");
+        transform: rotate(25deg);
+    }
+
+    .page-header-content {
+        display: flex;
+        justify-content: between;
+        align-items: center;
+        position: relative;
+        z-index: 2;
+    }
+
+    .page-header h2 {
+        font-weight: 700;
+        font-size: 1.8rem;
+        margin: 0;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .view-toggle {
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        padding: 0.25rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    .view-toggle .btn {
+        color: white;
+        border: none;
+        padding: 0.75rem 1.25rem;
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .view-toggle .btn.active {
+        background: rgba(255, 255, 255, 0.3);
+        color: white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .view-toggle .btn:not(.active):hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+    }
+
+    .filters-card {
+        background: var(--card-white);
+        border-radius: 16px;
+        box-shadow: 0 8px 30px var(--shadow-light);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        margin-bottom: 2rem;
+        overflow: hidden;
+    }
+
+    .filters-card .card-body {
+        padding: 2rem;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--text-dark);
+        margin-bottom: 0.5rem;
+    }
+
+    .form-select {
+        border: 2px solid var(--border-light);
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        transition: all 0.3s ease;
+        font-size: 0.95rem;
+    }
+
+    .form-select:focus {
+        border-color: var(--primary-green);
+        box-shadow: 0 0 0 3px rgba(74, 155, 126, 0.1);
+        transform: translateY(-1px);
+    }
+
+    .btn-outline-danger {
+        color: #dc2626;
+        border-color: #dc2626;
+        border-width: 2px;
+        padding: 0.75rem 1.25rem;
+        font-weight: 500;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline-danger:hover {
+        background: #dc2626;
+        border-color: #dc2626;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .status-badges-card {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.05) 0%, rgba(200, 168, 130, 0.05) 100%);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        border-radius: 16px;
+        margin-bottom: 2rem;
+        overflow: hidden;
+    }
+
+    .status-badges-card .card-body {
+        padding: 1.5rem 2rem;
+    }
+
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        margin-right: 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .badge-published {
+        background: linear-gradient(135deg, var(--primary-green), var(--light-green));
+        color: white;
+    }
+
+    .badge-in_progress {
+        background: linear-gradient(135deg, var(--accent-gold), var(--light-gold));
+        color: var(--text-dark);
+    }
+
+    .badge-unvalidated {
+        background: linear-gradient(135deg, var(--light-green), var(--primary-green));
+        color: white;
+    }
+
+    .calendar-card {
+        background: var(--card-white);
+        border-radius: 20px;
+        box-shadow: 0 10px 40px var(--shadow-medium);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        overflow: hidden;
+    }
+
+    .calendar-header {
+        background: var(--card-white);
+        padding: 2rem;
+        border-bottom: 1px solid var(--border-light);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .calendar-nav-btn {
+        background: var(--primary-green);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.25rem;
+        border-radius: 10px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .calendar-nav-btn:hover {
+        background: var(--dark-green);
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .calendar-title {
+        font-weight: 700;
+        font-size: 1.5rem;
+        color: var(--text-dark);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .table-calendar {
+        width: 100%;
+        table-layout: fixed;
+        margin: 0;
+    }
+
+    .table-calendar th {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.1) 0%, rgba(200, 168, 130, 0.1) 100%);
+        color: var(--text-dark);
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        padding: 1rem;
+        text-align: center;
+        border: 1px solid var(--border-light);
+    }
+
+    .table-calendar td {
+        height: 120px;
+        vertical-align: top;
+        border: 1px solid var(--border-light);
+        padding: 0.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .calendar-day {
+        position: relative;
+        height: 100%;
+    }
+
+    .calendar-day.other-month {
+        background: rgba(108, 117, 125, 0.05);
+    }
+
+    .calendar-day.today {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.1) 0%, rgba(200, 168, 130, 0.1) 100%);
+        border: 2px solid var(--primary-green);
+        border-radius: 8px;
+        margin: 2px;
+    }
+
+    .calendar-day.has-events {
+        background: rgba(74, 155, 126, 0.02);
+    }
+
+    .day-number {
+        font-weight: 700;
+        font-size: 1.1rem;
+        margin-bottom: 0.5rem;
+        text-align: right;
+        color: var(--text-dark);
+    }
+
+    .calendar-day.other-month .day-number {
+        color: var(--text-muted);
+        opacity: 0.6;
+    }
+
+    .events-list {
+        overflow-y: auto;
+        max-height: 80px;
+    }
+
+    .event-item {
+        font-size: 0.7rem;
+        font-weight: 500;
+        padding: 0.25rem 0.5rem;
+        margin-bottom: 0.25rem;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        line-height: 1.2;
+    }
+
+    .event-item:hover {
+        opacity: 0.8;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .event-item.published {
+        background: linear-gradient(135deg, var(--primary-green), var(--light-green));
+        color: white;
+    }
+
+    .event-item.pending,
+    .event-item.draft {
+        background: linear-gradient(135deg, var(--accent-gold), var(--light-gold));
+        color: var(--text-dark);
+    }
+
+    .event-item.accepted {
+        background: linear-gradient(135deg, var(--light-green), var(--primary-green));
+        color: white;
+    }
+
+    .event-item.failed {
+        background: linear-gradient(135deg, #dc2626, #ef4444);
+        color: white;
+    }
+
+    .modal-content {
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 15px 50px var(--shadow-medium);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-bottom: none;
+        border-radius: 20px 20px 0 0;
+        padding: 1.5rem 2rem;
+        color: white;
+    }
+
+    .modal-title {
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .modal-body {
+        padding: 2rem;
+    }
+
+    .modal-event-title {
+        color: var(--text-dark);
+        font-weight: 700;
+        font-size: 1.25rem;
+        margin-bottom: 1rem;
+    }
+
+    .modal-event-meta {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        color: var(--text-muted);
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .modal-event-meta i {
+        color: var(--primary-green);
+    }
+
+    .modal-event-content {
+        background: rgba(74, 155, 126, 0.05);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        border-radius: 12px;
+        padding: 1.5rem;
+        max-height: 250px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 1.5rem;
+    }
+
+    .modal-actions {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border: none;
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, var(--dark-green) 0%, var(--primary-green) 100%);
+        transform: translateY(-1px);
+    }
+
+    .btn-outline-secondary {
+        color: var(--text-muted);
+        border-color: var(--border-light);
+        border-width: 2px;
+        padding: 0.75rem 1.5rem;
+        font-weight: 500;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline-secondary:hover {
+        background: var(--primary-green);
+        border-color: var(--primary-green);
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .auto-filter-loading {
+        position: relative;
+    }
+
+    .auto-filter-loading::after {
+        content: '';
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 16px;
+        border: 2px solid var(--border-light);
+        border-top: 2px solid var(--primary-green);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% { transform: translateY(-50%) rotate(0deg); }
+        100% { transform: translateY(-50%) rotate(360deg); }
+    }
+
+    @media (max-width: 768px) {
+        .calendar-container {
+            padding: 0;
+        }
+
+        .page-header {
+            padding: 2rem 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .page-header-content {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 1rem;
+        }
+
+        .view-toggle {
+            align-self: center;
+        }
+
+        .table-calendar th,
+        .table-calendar td {
+            height: 80px;
+            font-size: 0.8rem;
+            padding: 0.25rem;
+        }
+
+        .event-item {
+            font-size: 0.65rem;
+            padding: 0.15rem 0.3rem;
+        }
+
+        .day-number {
+            font-size: 0.9rem;
+        }
+
+        .calendar-header {
+            padding: 1.5rem;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .calendar-nav-btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+    }
+</style>
+
+{% with all_events=events_by_day.values|sum_list %}
+
+<div class="calendar-container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-content">
+            <h2><i class="bi bi-calendar-event"></i> Calendrier des Publications</h2>
+            
+            <div class="view-toggle btn-group" role="group">
+                <button class="btn active" id="view-month-btn">
+                    <i class="bi bi-calendar-fill me-1"></i> Mois
+                </button>
+                <button class="btn" id="view-list-btn">
+                    <i class="bi bi-list-task me-1"></i> Liste
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="filters-card">
+        <div class="card-body">
+            <form id="filter-form" method="GET" class="row g-3 align-items-end">
+                
+                <div class="col-md-5">
+                    <label for="program-filter" class="form-label">Programme Source</label>
+                    <select class="form-select" id="program-filter" name="program_id">
+                        <option value="">Tous les Programmes</option>
+                        {% for program in programs %}
+                            <option value="{{ program.id }}" 
+                                {% if selected_program_id|slugify == program.id|slugify %}selected{% endif %}>
+                                {{ program.file_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-5">
+                    <label for="event-filter" class="form-label">Événement Spécifique</label>
+                    <select class="form-select" id="event-filter" name="event_id">
+                        <option value="">Tous les Événements</option>
+                        {% for event in events %}
+                            <option value="{{ event.id }}" 
+                                {% if selected_event_id|slugify == event.id|slugify %}selected{% endif %}>
+                                {{ event.titre }} ({% if event.uploaded_program %}{{ event.uploaded_program.file_name }}{% else %}Programme N/A{% endif %})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <a href="{% url 'event_calendar' %}" class="btn btn-outline-danger w-100">
+                        <i class="bi bi-x-circle me-1"></i> Reset
+                    </a>
+                </div>
+            </form>
+            <div class="mt-2">
+                <small class="text-muted">
+                    <i class="bi bi-info-circle me-1"></i>
+                    La sélection d'un programme ou événement filtre automatiquement le calendrier
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Badges -->
+    <div class="status-badges-card">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    <h6 class="mb-0 text-muted fw-bold">Statuts:</h6>
+                </div>
+                <div class="col">
+                    <span class="status-badge badge-published">
+                        <i class="bi bi-check-circle"></i>
+                        Publié : {{ all_events|filter_by_status:"published"|length }}
+                    </span>
+                    <span class="status-badge badge-in_progress">
+                        <i class="bi bi-clock"></i>
+                        {% with pending=all_events|filter_by_status:"pending"|length draft=all_events|filter_by_status:"draft"|length %}
+                        En cours : {{ pending|add:draft }}
+                        {% endwith %}
+                    </span>
+                    <span class="status-badge badge-unvalidated">
+                        <i class="bi bi-shield-check"></i>
+                        Validé : {{ all_events|filter_by_status:"accepted"|length }}
+                    </span>
+                    <span class="status-badge" style="background: var(--border-light); color: var(--text-dark); border: 2px solid var(--text-muted);">
+                        <i class="bi bi-bar-chart"></i>
+                        Total : {{ all_events|length }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar -->
+    <div class="calendar-card">
+        <div class="calendar-header">
+            <a href="{{ prev_month_url }}{% if selected_program_id or selected_event_id %}?{% if selected_program_id %}program_id={{ selected_program_id }}{% endif %}{% if selected_event_id %}{% if selected_program_id %}&{% endif %}event_id={{ selected_event_id }}{% endif %}{% endif %}" 
+               class="calendar-nav-btn">
+                <i class="bi bi-chevron-left"></i> Précédent
+            </a>
+            <h4 class="calendar-title">
+                <i class="bi bi-calendar"></i> {{ month_name|capfirst }}
+            </h4>
+            <a href="{{ next_month_url }}{% if selected_program_id or selected_event_id %}?{% if selected_program_id %}program_id={{ selected_program_id }}{% endif %}{% if selected_event_id %}{% if selected_program_id %}&{% endif %}event_id={{ selected_event_id }}{% endif %}{% endif %}" 
+               class="calendar-nav-btn">
+                Suivant <i class="bi bi-chevron-right"></i>
+            </a>
+        </div>
+
+        <div class="card-body p-0" id="calendar-month-view">
+            <div class="table-responsive">
+                <table class="table-calendar">
+                    <thead>
+                        <tr>
+                            {% for day_name in day_names %}
+                                <th>{{ day_name }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for week in month_days %}
+                        <tr>
+                            {% for day in week %}
+                                {% with day_key=day|date:"Y-m-d" %}
+                                    {% with events_of_day=events_by_day|get_item:day_key %}
+                                        
+                                        <td>
+                                            <div class="calendar-day 
+                                                {% if day.month != current_date.month %}other-month
+                                                {% elif day == today %}today
+                                                {% elif events_of_day %}has-events
+                                                {% endif %}">
+                                                
+                                                <div class="day-number">{{ day.day }}</div>
+
+                                                <div class="events-list">
+                                                    {% for event in events_of_day %}
+                                                        <div class="event-item {{ event.status }}"
+                                                            onclick="showEventDetails(
+                                                                '{{ event.id }}',
+                                                                '{{ event.title|default:event.event.titre|escapejs }}',
+                                                                '{{ event.publish_date|date:"d F Y" }}',
+                                                                '{{ event.publish_time|date:"H:i"|default:"Non spécifié" }}',
+                                                                '{{ event.generated_content|default:"Aucun contenu disponible"|escapejs }}',
+                                                                '{{ event.status }}',
+                                                                '{{ event.event.titre|escapejs }}',
+                                                                '{{ event.reminder_day|default:"N/A" }}',
+                                                                '{{ event.event.id }}'
+                                                            )"
+                                                        >
+                                                            {{ event.publish_time|date:"H:i"|default_if_none:"" }} - 
+                                                            {{ event.title|default:event.event.titre|truncatechars:20 }}
+                                                        </div>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        
+                                    {% endwith %}
+                                {% endwith %}
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card-body p-4" id="calendar-list-view" style="display: none;">
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-list-ul" style="font-size: 3rem; opacity: 0.5;"></i>
+                <h5 class="mt-3">Vue Liste</h5>
+                <p>La vue Liste sera bientôt disponible. Elle affichera les événements sous forme de tableau filtrable.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Event Detail Modal -->
+<div class="modal fade" id="eventDetailModal" tabindex="-1" aria-labelledby="eventDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventDetailModalLabel">
+                    <i class="bi bi-info-circle"></i>Détails de la Publication
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-event-title" id="modal-event-title"></div>
+                <div class="modal-event-meta">
+                    <div>
+                        <i class="bi bi-calendar3 me-1"></i>
+                        <span id="modal-event-date"></span>
+                    </div>
+                    <div>
+                        <i class="bi bi-clock me-1"></i>
+                        <span id="modal-event-time"></span>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-8">
+                        <p class="mb-1 text-muted small">Événement:</p>
+                        <h6 id="modal-event-parent-title" class="fw-semibold mb-0"></h6>
+                    </div>
+                    <div class="col-md-4">
+                        <p class="mb-1 text-muted small">Statut:</p>
+                        <span id="modal-event-status-badge" class="status-badge"></span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <p class="mb-2 fw-semibold text-muted small">Contenu de la publication:</p>
+                    <div id="modal-event-content" class="modal-event-content"></div>
+                </div>
+
+                <div class="modal-actions">
+                    <a href="#" id="modal-edit-link" class="btn btn-primary">
+                        <i class="bi bi-pencil-square me-2"></i> Modifier cette publication
+                    </a>
+                    <a href="#" id="modal-view-fb-link" class="btn btn-outline-secondary" target="_blank">
+                        <i class="bi bi-facebook me-2"></i> Voir sur Facebook
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endwith %}
+
+<script>
+// Function to show event details in modal
+function showEventDetails(id, title, date, time, content, status, eventTitle, reminder, eventId) {
+    console.log('Showing event details:', { id, title, date, time, status, eventTitle, reminder });
+    
+    // Update modal content
+    document.getElementById('modal-event-title').textContent = title || 'Titre non spécifié';
+    document.getElementById('modal-event-date').textContent = date || 'N/A';
+    document.getElementById('modal-event-time').textContent = time || 'N/A';
+    document.getElementById('modal-event-content').textContent = content || 'Aucun contenu disponible';
+    document.getElementById('modal-event-parent-title').textContent = eventTitle || 'Événement non spécifié';
+
+    // Update status badge
+    const statusBadge = document.getElementById('modal-event-status-badge');
+    let statusText = status ? status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ') : 'Statut Inconnu';
+    
+    // French translations for statuses
+    const statusTranslations = {
+        'published': 'Publié',
+        'pending': 'En attente',
+        'accepted': 'Accepté',
+        'draft': 'Brouillon',
+        'failed': 'Échoué',
+        'regenerated': 'Régénéré'
+    };
+    
+    statusText = statusTranslations[status] || statusText;
+    statusBadge.textContent = statusText;
+    statusBadge.className = 'status-badge';
+    
+    // Apply appropriate badge styling
+    if (status === 'published') {
+        statusBadge.classList.add('badge-published');
+    } else if (status === 'pending' || status === 'draft') {
+        statusBadge.classList.add('badge-in_progress');
+    } else if (status === 'accepted') {
+        statusBadge.classList.add('badge-unvalidated');
+    } else if (status === 'failed') {
+        statusBadge.style.background = 'linear-gradient(135deg, #dc2626, #ef4444)';
+        statusBadge.style.color = 'white';
+    } else {
+        statusBadge.style.background = 'var(--text-muted)';
+        statusBadge.style.color = 'white';
+    }
+
+    // Update action links
+    const editLink = document.getElementById('modal-edit-link');
+    const viewFbLink = document.getElementById('modal-view-fb-link');
+
+    if (eventId) {
+        editLink.href = `/facebook/events/${eventId}/posts/`;
+        editLink.classList.remove('disabled');
+    } else {
+        editLink.href = "#";
+        editLink.classList.add('disabled');
+    }
+
+    if (status === 'published') {
+        viewFbLink.href = "#"; // Replace with actual Facebook link if available
+        viewFbLink.classList.remove('disabled');
+    } else {
+        viewFbLink.href = "#";
+        viewFbLink.classList.add('disabled');
+        viewFbLink.title = "Non publié - Lien indisponible";
+    }
+
+    // Show the modal
+    const modal = new bootstrap.Modal(document.getElementById('eventDetailModal'));
+    modal.show();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle between views
+    const viewMonthBtn = document.getElementById('view-month-btn');
+    const viewListBtn = document.getElementById('view-list-btn');
+    const calendarMonthView = document.getElementById('calendar-month-view');
+    const calendarListView = document.getElementById('calendar-list-view');
+
+    if (viewMonthBtn && viewListBtn) {
+        viewMonthBtn.addEventListener('click', function() {
+            viewMonthBtn.classList.add('active');
+            viewListBtn.classList.remove('active');
+            calendarMonthView.style.display = 'block';
+            calendarListView.style.display = 'none';
+        });
+
+        viewListBtn.addEventListener('click', function() {
+            viewListBtn.classList.add('active');
+            viewMonthBtn.classList.remove('active');
+            calendarMonthView.style.display = 'none';
+            calendarListView.style.display = 'block';
+        });
+    }
+
+    // AUTO-FILTER FUNCTIONALITY
+    const programFilter = document.getElementById('program-filter');
+    const eventFilter = document.getElementById('event-filter');
+    const filterForm = document.getElementById('filter-form');
+    
+    let filterTimeout;
+    
+    function submitFilterForm() {
+        // Show loading indicator
+        if (programFilter) programFilter.classList.add('auto-filter-loading');
+        if (eventFilter) eventFilter.classList.add('auto-filter-loading');
+        
+        // Submit the form automatically
+        filterForm.submit();
+    }
+    
+    if (programFilter) {
+        programFilter.addEventListener('change', function() {
+            // Clear any existing timeout
+            clearTimeout(filterTimeout);
+            
+            // Submit after a short delay to avoid too many rapid requests
+            filterTimeout = setTimeout(submitFilterForm, 500);
+        });
+    }
+    
+    if (eventFilter) {
+        eventFilter.addEventListener('change', function() {
+            // Clear any existing timeout
+            clearTimeout(filterTimeout);
+            
+            // Submit after a short delay to avoid too many rapid requests
+            filterTimeout = setTimeout(submitFilterForm, 500);
+        });
+    }
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,78 @@
+{% raw %}{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirmer Présence</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .confirm-container {
+            max-width: 500px; margin: 5rem auto;
+            background: #fff; padding: 3rem; border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .icon-header {
+            font-size: 4rem; margin-bottom: 1.5rem;
+        }
+        .icon-success { color: #198754; }
+        .icon-error { color: #dc3545; }
+        .btn-success { padding: 0.75rem 1.25rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="confirm-container">
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        {% if error %}
+            <div class="icon-header icon-error">
+                <i class="bi bi-x-circle-fill"></i>
+            </div>
+            <h1 class="h3 fw-bold mb-3">Erreur</h1>
+            <p class="lead">Ce lien de confirmation est invalide ou a expiré.</p>
+        
+        {% elif inscription %}
+            
+            {% if inscription.is_present %}
+                <div class="icon-header icon-success">
+                    <i class="bi bi-check-circle-fill"></i>
+                </div>
+                <h1 class="h3 fw-bold mb-3">Présence Déjà Confirmée</h1>
+                <p class="lead">Merci, <strong>{{ inscription.full_name }}</strong> !</p>
+                <p>Votre présence à l'événement <strong>{{ event.titre }}</strong> est déjà enregistrée.</p>
+            {% else %}
+                <div class="icon-header icon-success">
+                    <i class="bi bi-qr-code-scan"></i>
+                </div>
+                <h1 class="h3 fw-bold mb-3">Confirmer la Présence</h1>
+                <p class="lead">Confirmez-vous la présence de :</p>
+                <h2 class="h4">{{ inscription.full_name }}</h2>
+                <p class="text-muted">Pour l'événement : <strong>{{ event.titre }}</strong></p>
+                
+                <form method="post" class="d-grid mt-4">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="bi bi-check-lg me-2"></i> Oui, Confirmer
+                    </button>
+                </form>
+            {% endif %}
+
+        {% endif %}
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+{% endraw %}

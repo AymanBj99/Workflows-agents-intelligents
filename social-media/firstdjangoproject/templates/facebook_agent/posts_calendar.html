@@ -1,0 +1,67 @@
+{% extends "facebook_agent/base.html" %}
+
+{% block title %}Calendrier des Posts{% endblock %}
+
+{% block content %}
+    <h1>Calendrier des Posts</h1>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            Planifier un post
+        </div>
+        <div class="card-body">
+            <form action="{% url 'manage_scheduled_posts' %}" method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="post-info" class="form-label">Sujet du post (ex: "Conseils pour le jardinage")</label>
+                    <input type="text" class="form-control" id="post-info" name="post_info" required>
+                </div>
+                <div class="mb-3">
+                    <label for="day" class="form-label">Sélectionner le jour</label>
+                    <select name="day" id="day" class="form-select">
+                        {% for day_value, day_label in ScheduledPost.DAY_CHOICES %}
+                            <option value="{{ day_value }}">{{ day_label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Planifier</button>
+            </form>
+        </div>
+    </div>
+    
+    <h2>Posts planifiés et publiés</h2>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Jour</th>
+                <th>Sujet</th>
+                <th>Statut</th>
+                <th>Post généré</th>
+                <th>Date de publication</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for post in all_posts %}
+            <tr class="{% if post.status == 'published' %}table-success{% endif %}">
+                <td>{{ post.get_day_of_week_display }}</td>
+                <td>{{ post.post_idea }}</td>
+                <td>
+                    <span class="badge {% if post.status == 'published' %}bg-success{% else %}bg-secondary{% endif %}">
+                        {% if post.status == "scheduled" %}
+                            En attente
+                        {% else %}
+                            Publié
+                        {% endif %}
+                    </span>
+                </td>
+                <td>{{ post.last_post_text|default:"En attente de génération par l'IA" }}</td>
+                <td>{{ post.published_date|default:"N/A" }}</td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="5">Aucun post n'a été planifié ou publié pour le moment.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

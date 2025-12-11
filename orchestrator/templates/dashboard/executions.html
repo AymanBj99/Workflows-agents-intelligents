@@ -1,0 +1,88 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Exécutions{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <div class="page-title">
+        <h1>Exécutions</h1>
+        <p>Historique des exécutions de workflows</p>
+    </div>
+</div>
+
+<div class="card fade-in" style="animation-delay: 0.1s;">
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Workflow</th>
+                    <th>Statut</th>
+                    <th>Tasks</th>
+                    <th>Démarré</th>
+                    <th>Terminé</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for execution in executions %}
+                <tr>
+                    <td>
+                        <code
+                            style="background: var(--bg-glass); padding: 0.25rem 0.5rem; border-radius: 4px;">#{{ execution.id }}</code>
+                    </td>
+                    <td>
+                        <div style="font-weight: 600;">{{ execution.workflow.name }}</div>
+                    </td>
+                    <td>
+                        {% if execution.state == 'COMPLETED' %}
+                        <span class="badge badge-success">
+                            <i data-lucide="check-circle" style="width: 12px; height: 12px;"></i>
+                            Terminé
+                        </span>
+                        {% elif execution.state == 'RUNNING' %}
+                        <span class="badge badge-warning">
+                            <i data-lucide="loader" style="width: 12px; height: 12px;"></i>
+                            En cours
+                        </span>
+                        {% elif execution.state == 'FAILED' %}
+                        <span class="badge badge-danger">
+                            <i data-lucide="x-circle" style="width: 12px; height: 12px;"></i>
+                            Échec
+                        </span>
+                        {% else %}
+                        <span class="badge badge-primary">
+                            <i data-lucide="clock" style="width: 12px; height: 12px;"></i>
+                            En attente
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-primary">{{ execution.tasks.count }}</span>
+                    </td>
+                    <td style="color: var(--text-secondary);">
+                        {{ execution.started_at|date:"d/m/Y H:i"|default:"-" }}
+                    </td>
+                    <td style="color: var(--text-secondary);">
+                        {{ execution.finished_at|date:"d/m/Y H:i"|default:"-" }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                        <i data-lucide="play-circle"
+                            style="width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.3;"></i>
+                        <p>Aucune exécution</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

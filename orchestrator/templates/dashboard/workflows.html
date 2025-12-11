@@ -1,0 +1,58 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Workflows{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <div class="page-title">
+        <h1>Workflows</h1>
+        <p>Gérez vos workflows d'automatisation</p>
+    </div>
+</div>
+
+<div class="card fade-in" style="animation-delay: 0.1s;">
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Description</th>
+                    <th>Nodes</th>
+                    <th>Créé le</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for workflow in workflows %}
+                <tr>
+                    <td>
+                        <div style="font-weight: 600;">{{ workflow.name }}</div>
+                    </td>
+                    <td style="color: var(--text-secondary); max-width: 300px;">
+                        {{ workflow.description|default:"-"|truncatechars:60 }}
+                    </td>
+                    <td>
+                        <span class="badge badge-primary">{{ workflow.graph.nodes|length }} nodes</span>
+                    </td>
+                    <td style="color: var(--text-secondary);">{{ workflow.created_at|date:"d/m/Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                        <i data-lucide="git-branch"
+                            style="width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.3;"></i>
+                        <p style="margin-bottom: 0.5rem;">Aucun workflow</p>
+                        <p style="font-size: 0.85rem;">Créez des workflows via l'API ou l'administration</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

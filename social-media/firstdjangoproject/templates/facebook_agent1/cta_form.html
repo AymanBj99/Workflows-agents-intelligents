@@ -1,0 +1,492 @@
+{% extends "facebook_agent/base.html" %}
+{% load custom_filters %} 
+{% block title %}Formulaire personnalisé{% endblock %}
+
+{% block content %}
+<style>
+    .forms-container {
+        padding: 0.5rem 0;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin-bottom: 2.5rem;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .page-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -30%;
+        width: 60%;
+        height: 200%;
+        background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='white' fill-opacity='0.1'%3E%3Cpath d='M20 20c0-11.046 8.954-20 20-20v40c-11.046 0-20-8.954-20-20z'/%3E%3C/g%3E%3C/svg%3E");
+        transform: rotate(25deg);
+    }
+
+    .page-header h1 {
+        font-weight: 700;
+        font-size: 1.8rem;
+        margin: 0;
+        position: relative;
+        z-index: 2;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .form-card {
+        background: var(--card-white);
+        border-radius: 20px;
+        box-shadow: 0 10px 40px var(--shadow-medium);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+        overflow: hidden;
+        position: relative;
+        backdrop-filter: blur(10px);
+    }
+
+    .form-card-header {
+        background: linear-gradient(135deg, rgba(74, 155, 126, 0.05) 0%, rgba(200, 168, 130, 0.05) 100%);
+        border-bottom: 1px solid var(--border-light);
+        padding: 2rem;
+        position: relative;
+    }
+
+    .form-card-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 2rem;
+        right: 2rem;
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+        opacity: 0.3;
+    }
+
+    .form-intro {
+        color: var(--text-muted);
+        font-size: 1rem;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    .form-body {
+        padding: 2rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--text-dark);
+        margin-bottom: 0.5rem;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-label i {
+        color: var(--primary-green);
+        font-size: 1rem;
+    }
+
+    .form-control, .form-select, textarea {
+        border: 2px solid var(--border-light);
+        border-radius: 12px;
+        padding: 0.875rem 1rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        font-size: 0.95rem;
+        background: rgba(255, 255, 255, 0.8);
+        font-family: inherit;
+    }
+
+    .form-control:focus, .form-select:focus, textarea:focus {
+        border-color: var(--primary-green);
+        box-shadow: 0 0 0 3px rgba(74, 155, 126, 0.1);
+        background: white;
+        transform: translateY(-1px);
+    }
+
+    .form-control::placeholder, textarea::placeholder {
+        color: var(--text-muted);
+        opacity: 0.7;
+    }
+
+    textarea {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+        border: none;
+        padding: 1rem 2rem;
+        font-weight: 600;
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(74, 155, 126, 0.3);
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .btn-primary::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        transition: left 0.5s;
+    }
+
+    .btn-primary:hover::before {
+        left: 100%;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(74, 155, 126, 0.4);
+        background: linear-gradient(135deg, var(--dark-green) 0%, var(--primary-green) 100%);
+    }
+
+    .btn-primary:active {
+        transform: translateY(0);
+    }
+
+    .decorative-accent {
+        position: absolute;
+        top: 1.5rem;
+        right: 1.5rem;
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(45deg, var(--accent-gold), var(--light-gold));
+        clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+        opacity: 0.1;
+    }
+
+    /* Form type specific icons */
+    .appointment-icon { color: var(--primary-green); }
+    .question-icon { color: var(--light-green); }
+    .feedback-icon { color: var(--accent-gold); }
+    .purchase-icon { color: var(--dark-green); }
+
+    /* No form available state */
+    .no-form-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--card-white);
+        border-radius: 20px;
+        box-shadow: 0 8px 30px var(--shadow-light);
+        border: 1px solid rgba(74, 155, 126, 0.1);
+    }
+
+    .no-form-state i {
+        font-size: 4rem;
+        color: var(--primary-green);
+        opacity: 0.6;
+        margin-bottom: 1.5rem;
+        display: block;
+    }
+
+    .no-form-state h3 {
+        color: var(--text-dark);
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+
+    .no-form-state p {
+        color: var(--text-muted);
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    /* Rating stars styling */
+    .rating-option {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .stars {
+        color: var(--accent-gold);
+    }
+
+    @media (max-width: 768px) {
+        .forms-container {
+            padding: 0;
+        }
+
+        .page-header {
+            padding: 2rem 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .page-header h1 {
+            font-size: 1.5rem;
+        }
+
+        .form-card-header,
+        .form-body {
+            padding: 1.5rem;
+        }
+    }
+</style>
+
+<div class="forms-container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1>
+            {% if intent_category == 'appointment' %}
+                <i class="bi bi-calendar-check appointment-icon"></i>
+            {% elif intent_category == 'question' %}
+                <i class="bi bi-question-circle question-icon"></i>
+            {% elif intent_category == 'feedback' %}
+                <i class="bi bi-star feedback-icon"></i>
+            {% elif intent_category == 'purchase' %}
+                <i class="bi bi-cart purchase-icon"></i>
+            {% else %}
+                <i class="bi bi-file-text"></i>
+            {% endif %}
+            Formulaire pour {{ intent_category|capfirst }}
+        </h1>
+    </div>
+    
+    <div class="form-card">
+        <div class="decorative-accent"></div>
+        
+        {% if intent_category == 'appointment' %}
+            <div class="form-card-header">
+                <p class="form-intro">Veuillez choisir une date et une heure pour votre rendez-vous. Nous vous confirmerons la disponibilité dans les plus brefs délais.</p>
+            </div>
+            <div class="form-body">
+                <form action="{% url 'handle_cta_form' %}" method="post">
+                    {% csrf_token %}
+                    
+                    <div class="form-group">
+                        <label for="name" class="form-label">
+                            <i class="bi bi-person"></i>
+                            Nom complet
+                        </label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="Votre nom complet" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="contact" class="form-label">
+                            <i class="bi bi-envelope"></i>
+                            Email ou téléphone
+                        </label>
+                        <input type="text" class="form-control" id="contact" name="contact" placeholder="votre@email.com ou +212 XXX XXX XXX" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="appointment_date" class="form-label">
+                                    <i class="bi bi-calendar-date"></i>
+                                    Date souhaitée
+                                </label>
+                                <input type="date" class="form-control" id="appointment_date" name="appointment_date" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="appointment_time" class="form-label">
+                                    <i class="bi bi-clock"></i>
+                                    Heure préférée
+                                </label>
+                                <select class="form-select" id="appointment_time" name="appointment_time" required>
+                                    <option value="">Sélectionnez une heure</option>
+                                    {% for hour in "9,10,11,12,13,14,15,16,17,18,19,20,21"|split:',' %}
+                                        <option value="{{ hour }}:00">{{ hour }}:00</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" name="intent_category" value="appointment">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Confirmer le rendez-vous
+                    </button>
+                </form>
+            </div>
+
+        {% elif intent_category == 'question' %}
+            <div class="form-card-header">
+                <p class="form-intro">Posez-nous votre question et nous vous répondrons dans les meilleurs délais. Plus vous serez précis, mieux nous pourrons vous aider.</p>
+            </div>
+            <div class="form-body">
+                <form action="{% url 'handle_cta_form' %}" method="post">
+                    {% csrf_token %}
+
+                    <div class="form-group">
+                        <label for="name" class="form-label">
+                            <i class="bi bi-person"></i>
+                            Nom complet
+                        </label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="Votre nom complet" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="contact" class="form-label">
+                            <i class="bi bi-envelope"></i>
+                            Email ou téléphone
+                        </label>
+                        <input type="text" class="form-control" id="contact" name="contact" placeholder="votre@email.com ou +212 XXX XXX XXX" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="question_text" class="form-label">
+                            <i class="bi bi-chat-quote"></i>
+                            Votre question
+                        </label>
+                        <textarea class="form-control" id="question_text" name="question_text" placeholder="Décrivez votre question en détail..." required></textarea>
+                    </div>
+                    
+                    <input type="hidden" name="intent_category" value="question">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-2"></i>
+                        Envoyer la question
+                    </button>
+                </form>
+            </div>
+
+        {% elif intent_category == 'feedback' %}
+            <div class="form-card-header">
+                <p class="form-intro">Nous apprécions vos commentaires. Votre retour nous aide à améliorer nos services et à mieux vous servir.</p>
+            </div>
+            <div class="form-body">
+                <form action="{% url 'handle_cta_form' %}" method="post">
+                    {% csrf_token %}
+                    
+                    <div class="form-group">
+                        <label for="name" class="form-label">
+                            <i class="bi bi-person"></i>
+                            Nom complet
+                        </label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="Votre nom complet" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="contact" class="form-label">
+                            <i class="bi bi-envelope"></i>
+                            Email ou téléphone
+                        </label>
+                        <input type="text" class="form-control" id="contact" name="contact" placeholder="votre@email.com ou +212 XXX XXX XXX" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rating" class="form-label">
+                            <i class="bi bi-star"></i>
+                            Notez votre expérience
+                        </label>
+                        <select class="form-select" id="rating" name="rating" required>
+                            <option value="">Sélectionnez une note</option>
+                            <option value="5" class="rating-option">★★★★★ Excellent</option>
+                            <option value="4" class="rating-option">★★★★☆ Très bien</option>
+                            <option value="3" class="rating-option">★★★☆☆ Bien</option>
+                            <option value="2" class="rating-option">★★☆☆☆ Passable</option>
+                            <option value="1" class="rating-option">★☆☆☆☆ Mauvais</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="feedback_text" class="form-label">
+                            <i class="bi bi-chat-text"></i>
+                            Vos commentaires
+                        </label>
+                        <textarea class="form-control" id="feedback_text" name="feedback_text" placeholder="Partagez votre expérience et vos suggestions..."></textarea>
+                    </div>
+                    
+                    <input type="hidden" name="intent_category" value="feedback">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-heart me-2"></i>
+                        Envoyer le feedback
+                    </button>
+                </form>
+            </div>
+            
+        {% elif intent_category == 'purchase' %}
+            <div class="form-card-header">
+                <p class="form-intro">Merci de votre intérêt pour nos produits. Veuillez remplir ce formulaire pour que nous puissions traiter votre demande d'achat.</p>
+            </div>
+            <div class="form-body">
+                <form action="{% url 'handle_cta_form' %}" method="post">
+                    {% csrf_token %}
+                    
+                    <div class="form-group">
+                        <label for="name" class="form-label">
+                            <i class="bi bi-person"></i>
+                            Nom complet
+                        </label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="Votre nom complet" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="contact" class="form-label">
+                            <i class="bi bi-envelope"></i>
+                            Email ou téléphone
+                        </label>
+                        <input type="text" class="form-control" id="contact" name="contact" placeholder="votre@email.com ou +212 XXX XXX XXX" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label for="product_name" class="form-label">
+                                    <i class="bi bi-box"></i>
+                                    Nom du produit
+                                </label>
+                                <input type="text" class="form-control" id="product_name" name="product_name" placeholder="Quel produit souhaitez-vous acheter ?" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="quantity" class="form-label">
+                                    <i class="bi bi-plus-circle"></i>
+                                    Quantité
+                                </label>
+                                <input type="number" class="form-control" id="quantity" name="quantity" min="1" placeholder="1" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="shipping_address" class="form-label">
+                            <i class="bi bi-geo-alt"></i>
+                            Adresse de livraison
+                        </label>
+                        <textarea class="form-control" id="shipping_address" name="shipping_address" placeholder="Adresse complète de livraison..." required></textarea>
+                    </div>
+                    
+                    <input type="hidden" name="intent_category" value="purchase">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-cart-check me-2"></i>
+                        Finaliser la demande d'achat
+                    </button>
+                </form>
+            </div>
+            
+        {% else %}
+            <div class="no-form-state">
+                <i class="bi bi-file-x"></i>
+                <h3>Formulaire non disponible</h3>
+                <p>Aucun formulaire spécifique n'est disponible pour cette intention.<br>Veuillez nous contacter directement pour plus d'informations.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

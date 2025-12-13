@@ -5,8 +5,8 @@ import requests
 import re
 
 # Token de PAGE valide  
-PAGE_TOKEN = "EAA64ZCtllvCQBQMGPJ1IA6LtbouZC3cYOZAsjahoxSvH3kj1wXIT4EcHQs9Fxni4ajTzb2BF2n5PPvag4CzuEKcfzyQKhRatZCZBL4brLq7BpcGZBMOQuyEOYiThdGIf8zmwqu1zuxRyYNJgf24RVG54hsaaqs4EJKV7QDFrxVoaAc4QUaHGzz0ZBZAeodXRJLVoHijeKRWPWK8PLqVWEmmaT80olaWfZBgXYJpwJK1kZD"
-PAGE_ID = "103262998506485"  # A_magasin
+PAGE_TOKEN = "EAAbmx6O6BaMBQBNdWjTx2Lza3ZCcFd7pnUqZBxjuhXWx9dogzGxIAPt2HONMfQSBxLqMCKAobLHl4xxTdL3vbdxXfTWZCvSVglZB637eZCJcdVHFizkMGhTyx7L2Fafzo1kKVsU73OYOVgfCXtwXJ4ZByCs8eX2boBsB7h2BL4pCfPLAag0ZAU3DefBb3RNd9BDjts4hpkD4H1W9VZBCo4eBSEQHSFD33mBRTF2TvtV8B2cZD"
+PAGE_ID = "836398756232381"  # Liadtech agents
 
 print("="*60)
 print("🔥 TEST RÉEL - PIPELINE FACEBOOK COMPLET")
@@ -176,15 +176,15 @@ print("\n" + "="*60)
 print("✅ PIPELINE TERMINÉ")
 print("="*60)
 
-print(f"""
-📊 Résumé:
-   • Page: A_magasin ({PAGE_ID})
-   • Messages/Commentaires analysés: {len(all_messages)}
-   • Leads extraits: {len(leads)}
-   • Leads avec contact: {len(leads_with_contact)}
-
-🎯 Pipeline utilisé:
-   1. facebook_messenger → Récupère conversations/commentaires
-   2. lead_extractor → Extrait emails et téléphones
-   3. crm_sender → Envoie vers CRM
-""")
+print(f"")
+print(f"📊 Résumé:")
+print(f"   • Page: A_magasin ({PAGE_ID})")
+print(f"   • Messages/Commentaires analysés: {len(all_messages)}")
+print(f"   • Leads extraits: {len(leads)}")
+print(f"   • Leads avec contact: {len(leads_with_contact)}")
+print(f"")
+print(f"🎯 Pipeline utilisé:")
+print(f"   1. facebook_messenger → Récupère conversations/commentaires")
+print(f"   2. lead_extractor → Extrait emails et téléphones")
+print(f"   3. crm_sender → Envoie vers CRM")
+print(f"")

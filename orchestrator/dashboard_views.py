@@ -97,6 +97,18 @@ def _save_client(request, client=None):
     """Helper pour sauvegarder un client avec ses comptes sociaux et agents."""
     name = request.POST.get('name', '').strip()
     slug = request.POST.get('slug', '').strip() or slugify(name)
+    
+    # Ensure uniqueness
+    original_slug = slug
+    counter = 1
+    while True:
+        qs = Client.objects.filter(slug=slug)
+        if client:
+            qs = qs.exclude(id=client.id)
+        if not qs.exists():
+            break
+        slug = f"{original_slug}-{counter}"
+        counter += 1
     description = request.POST.get('description', '').strip()
     is_active = request.POST.get('is_active') == 'on'
     
@@ -173,6 +185,33 @@ def _save_client(request, client=None):
             )
     
     messages.success(request, f'Client "{client.name}" enregistré avec succès!')
+    
+    # --- AUTO-CREATE WORKFLOW IF NONE EXISTS ---
+    # Pour simplifier la démo : si le client a des agents mais pas de workflow, on en crée un
+    if client.social_accounts.exists() and not client.client_workflows.exists():
+        from .workflow_templates import FACEBOOK_TO_CRM_TEMPLATE
+        
+        # 1. Récupérer ou créer le workflow template en base
+        workflow, created = Workflow.objects.get_or_create(
+            name=FACEBOOK_TO_CRM_TEMPLATE['name'],
+            defaults={
+                'description': FACEBOOK_TO_CRM_TEMPLATE['description'],
+                'graph': FACEBOOK_TO_CRM_TEMPLATE['graph']
+            }
+        )
+        
+        # 2. Associer ce workflow au premier compte social du client
+        social_account = client.social_accounts.first()
+        ClientWorkflow.objects.create(
+            client=client,
+            workflow=workflow,
+            social_account=social_account,
+            is_active=True,
+            schedule="0 9 * * 1-5" # 9h00 lun-ven (exemple)
+        )
+        
+        messages.info(request, "💡 Un workflow automatique a été configuré pour ce client.")
+
     return redirect('client_detail', client_id=client.id)
 
 
@@ -226,9 +265,8 @@ def execution_detail(request, execution_id):
 @login_required
 @require_http_methods(["POST"])
 def run_workflow(request, client_id):
-    """Lancer un workflow pour un client."""
-    import re
-    from django.utils import timezone
+    """Lancer un workflow pour un client (Mode RÉEL)."""
+    from .services import execute_client_workflow
     
     client = get_object_or_404(Client, id=client_id)
     
@@ -239,63 +277,16 @@ def run_workflow(request, client_id):
         messages.error(request, "Aucun workflow actif n'est associé à ce client.")
         return redirect('client_detail', client_id=client_id)
     
-    workflow = client_workflow.workflow
-    social_account = client_workflow.social_account
+    # Exécution via Celery (Asynchrone)
+    from .tasks import run_workflow_task
     
-    # Créer des données de test simulées
-    test_messages = [
-        {
-            "sender_id": f"user_{i:03d}",
-            "sender_name": name,
-            "message": msg,
-            "created_time": timezone.now().isoformat(),
-            "source": social_account.platform if social_account else "unknown"
-        }
-        for i, (name, msg) in enumerate([
-            ("Alice Dupont", "Bonjour, contactez-moi à alice.dupont@gmail.com svp"),
-            ("Bob Martin", "Intéressé par vos services. Tel: 06 98 76 54 32"),
-            ("Claire Bernard", "Mon email: claire.b@entreprise.fr - Appelez-moi au 01 42 33 44 55"),
-        ], start=1)
-    ]
-    
-    # Créer l'exécution
-    execution = Execution.objects.create(
-        workflow=workflow,
-        state='RUNNING',
-        started_at=timezone.now(),
-        context={'__input__': {'messages': test_messages}}
-    )
-    
-    # Simuler l'exécution des agents
-    leads = []
-    for msg in test_messages:
-        lead = {
-            'sender_id': msg['sender_id'],
-            'sender_name': msg['sender_name'],
-            'message': msg['message'],
-            'source': msg['source']
-        }
-        # Extraction
-        emails = re.findall(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', msg['message'])
-        phones = re.findall(r'[\d\s]{10,}', msg['message'])
-        if emails:
-            lead['email'] = emails[0]
-        if phones:
-            lead['phone'] = phones[0].strip()
-        leads.append(lead)
-    
-    # Mettre à jour le contexte avec les résultats
-    execution.context['fetch_messages'] = {'messages': test_messages, 'count': len(test_messages)}
-    execution.context['extract_leads'] = {'leads': leads, 'count': len(leads)}
-    execution.context['send_to_crm'] = {'sent_count': len(leads), 'success': True}
-    execution.state = 'COMPLETED'
-    execution.finished_at = timezone.now()
-    execution.save()
+    # Lancer la tâche en arrière-plan
+    task_result = run_workflow_task.delay(client_workflow.id, source='dashboard_async_run')
     
     messages.success(
         request, 
-        f"✅ Workflow '{workflow.name}' exécuté avec succès! "
-        f"{len(leads)} leads extraits et envoyés au CRM."
+        f"✅ Workflow lancé en arrière-plan ! (Task ID: {task_result.id})"
     )
     
-    return redirect('execution_detail', execution_id=execution.id)
+    # Rediriger vers la liste des exécutions (car on n'a pas encore l'ID de l'exécution créée)
+    return redirect('executions')

@@ -20,11 +20,21 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         # Charger les variables d'environnement du projet social-media
-        env_path = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))),
-            'social-media', '.env'
-        )
-        load_dotenv(env_path)
+        # Le fichier est dans: CWD/social-media/.env
+        env_path = os.path.join(os.getcwd(), 'social-media', '.env')
+        
+        load_dotenv(env_path, override=True)
+        self.stdout.write(f'📂 Loading .env from: {env_path}')
+        
+        # Lecture manuelle pour debug
+        try:
+            with open(env_path, 'r') as f:
+                content = f.read()
+                if "FB_PAGE_ID=" in content:
+                    fb_id_val = content.split("FB_PAGE_ID=")[1].split()[0]
+                    self.stdout.write(f'📝 File content for FB_PAGE_ID: {fb_id_val}')
+        except Exception as e:
+            self.stdout.write(f'⚠️ Impossible de lire le fichier .env: {e}')
         
         FB_PAGE_ID = os.getenv('FB_PAGE_ID')
         FB_ACCESS_TOKEN = os.getenv('FB_ACCESS_TOKEN')
